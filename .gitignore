@@ -1,0 +1,32 @@
+﻿# General
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+# Secrets and keys (never commit)
+.env
+*.env
+*.jks
+*.keystore
+keystore.properties
+local.properties
+
+# Android
+android/**/build/
+android/.gradle/
+*.apk
+*.aab
+
+# Python / Django / ML
+__pycache__/
+*.pyc
+venv/
+.venv/
+backend/db.sqlite3
+backend/media/
+ml/data/raw/
+*.ipynb_checkpoints/
+
+# Data containing real children's information must never be committed
+data/raw/
