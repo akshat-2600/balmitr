@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "balmitr_ml"
+version = "0.1.0"
+description = "BalMitr growth calculator and risk rules (WHO based)"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+include = ["balmitr_ml*"]
+
+[tool.setuptools.package-data]
+balmitr_ml = ["config/*.json", "reference_data/**/*.csv"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,14 @@
+{
+  "version": "0.1.0-draft",
+  "note": "DRAFT. Needs domain expert sign-off. Sources: docs/ml/01_sources.md",
+  "waz": {"underweight": -2, "severe": -3},
+  "haz": {"stunted": -2, "severe": -3},
+  "whz": {"mam": -2, "sam": -3, "overweight": 2, "obese": 3},
+  "implausible_z": {
+    "haz": [-6, 6],
+    "waz": [-6, 5],
+    "whz": [-5, 5],
+    "baz": [-5, 5]
+  },
+  "implausible_note": "Weight-for-age limits to be confirmed against WHO Anthro (one source differs)."
+}
