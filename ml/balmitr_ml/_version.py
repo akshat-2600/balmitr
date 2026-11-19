@@ -1,0 +1,2 @@
+__version__ = "0.2.0"
+REFERENCE_VERSION = "WHO-2006-2007"
