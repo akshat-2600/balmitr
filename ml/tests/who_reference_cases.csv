@@ -1,0 +1,11 @@
+sex,date_of_birth,measurement_date,weight_kg,who_waz,source_note
+M,2023-01-01,2023-01-01,3.3,-0.10,Day 0 boy
+F,2023-01-01,2023-01-01,3.2,-0.07,Day 0 girl
+M,2023-01-01,2023-02-01,4.5,0.01,~1 month boy
+F,2023-01-01,2023-08-01,7.3,-0.36,~7 months girl
+M,2023-01-01,2024-01-31,9.6,-0.25,~12 months boy
+F,2023-01-01,2025-01-01,11.5,0.01,~24 months girl
+M,2022-01-01,2025-01-01,14.3,-0.03,~36 months boy
+F,2021-01-01,2025-01-31,16.1,-0.07,~48 months girl
+M,2020-01-01,2025-01-01,11.0,-3.81,~60 months very low weight boy (z < -3)
+F,2023-01-01,2024-01-31,14.5,3.63,~13 months very high weight girl (z > +3)
