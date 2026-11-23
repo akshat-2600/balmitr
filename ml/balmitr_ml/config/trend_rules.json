@@ -1,0 +1,7 @@
+{
+  "provisional": true,
+  "note": "PLACEHOLDER VALUES. Not taken from a guideline. The domain expert must confirm or change them (see docs/ml/09_validation_report.md).",
+  "min_days_between_visits": 14,
+  "height_decrease_tolerance_cm": 0.5,
+  "faltering_consecutive_visits": 2
+}

@@ -4,3 +4,4 @@ from ._version import REFERENCE_VERSION, __version__  # noqa: F401
 from .growth import assess_growth  # noqa: F401
 from .lms import lms_zscore  # noqa: F401
 from .reference import load_table  # noqa: F401
+from .trend import history_item_from_assessment, trend  # noqa: F401
