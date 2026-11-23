@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0-draft",
+  "version": "0.2.0-draft",
   "note": "DRAFT. Needs domain expert sign-off. Sources: docs/ml/01_sources.md",
   "waz": {"underweight": -2, "severe": -3},
   "haz": {"stunted": -2, "severe": -3},
@@ -10,5 +10,12 @@
     "whz": [-5, 5],
     "baz": [-5, 5]
   },
-  "implausible_note": "Weight-for-age limits to be confirmed against WHO Anthro (one source differs)."
+  "implausible_note": "Weight-for-age limits to be confirmed against WHO Anthro (one source differs).",
+  "measurement": {
+    "length_height_adjustment_cm": 0.7,
+    "lying_standing_switch_days": 731,
+    "who2006_max_days": 1856,
+    "max_age_months": 72,
+    "note": "Adjustment and switch age to be confirmed in the WHO instructions and with WHO Anthro."
+  }
 }

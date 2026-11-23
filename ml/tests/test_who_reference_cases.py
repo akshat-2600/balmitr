@@ -1,20 +1,21 @@
-"""Compare our weight-for-age z-score with z-scores produced by WHO software.
+"""Week 4 cases (weight-for-age only) from tests/who_reference_cases.csv.
 
-Fill tests/who_reference_cases.csv with cases you ran in the WHO Anthro software
-(columns: sex, date_of_birth, measurement_date, weight_kg, who_waz, source_note).
-Never type numbers you did not get from WHO software. The test is skipped while
-the file has no cases or the WHO CSV tables are not installed.
+Columns: sex, date_of_birth, measurement_date, weight_kg, who_waz, source_note.
+Weight-for-age does not depend on height, so a neutral height is supplied only to
+satisfy the input rules. Skipped when the file has no cases or tables are missing.
 """
 import csv
 from pathlib import Path
 
 import pytest
 
+from balmitr_ml.age import age_in_days
 from balmitr_ml.growth import assess_growth
 from balmitr_ml.reference import DATA_DIR
 
 CASES = Path(__file__).parent / "who_reference_cases.csv"
-TABLES_OK = (DATA_DIR / "who2006" / "wfa_boys.csv").exists() and (DATA_DIR / "who2006" / "wfa_girls.csv").exists()
+NEEDED = [DATA_DIR / "who2006" / f"{i}_{s}.csv" for i in ("wfa", "lhfa", "bfa", "wfl", "wfh") for s in ("boys", "girls")]
+TABLES_OK = all(p.exists() for p in NEEDED)
 
 
 def load_cases():
@@ -28,12 +29,12 @@ CASE_LIST = load_cases()
 @pytest.mark.skipif(not TABLES_OK, reason="WHO CSV tables not installed")
 @pytest.mark.skipif(not CASE_LIST, reason="no WHO software cases entered yet")
 @pytest.mark.parametrize("case", CASE_LIST)
-def test_matches_who_software(case):
+def test_waz_matches_who_software(case):
+    days = age_in_days(case["date_of_birth"], case["measurement_date"])
     r = assess_growth({
-        "sex": case["sex"],
-        "date_of_birth": case["date_of_birth"],
-        "measurement_date": case["measurement_date"],
-        "weight_kg": float(case["weight_kg"]),
+        "sex": case["sex"], "date_of_birth": case["date_of_birth"],
+        "measurement_date": case["measurement_date"], "weight_kg": float(case["weight_kg"]),
+        "length_height_cm": 80.0, "position": "lying" if days < 731 else "standing", "oedema": False,
     })
     assert r["ok"], r
     assert abs(r["indicators"]["waz"]["z"] - float(case["who_waz"])) <= 0.01
