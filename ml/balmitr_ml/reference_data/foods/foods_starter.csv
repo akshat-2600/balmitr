@@ -1,0 +1,36 @@
+food_id,name_en,name_hi,group,diet,min_age_months,season,price_band,tags,allergens,form_note,energy_kcal_100g,protein_g_100g,iron_mg_100g,calcium_mg_100g,vitamin_a_ug_100g,nutrient_source,reviewed
+rice,Rice,चावल,cereal_millet,veg,6,all,low,,,,,,,,,,false
+wheat_roti,Wheat roti (chapati),गेहूँ की रोटी,cereal_millet,veg,6,all,low,,wheat,Soften in dal or milk for young children,,,,,,,false
+wheat_dalia,Broken wheat (dalia),दलिया,cereal_millet,veg,6,all,low,,wheat,Cook as soft porridge,,,,,,,false
+ragi,Finger millet (ragi),रागी,cereal_millet,veg,6,all,low,calcium_source;iron_source,,Cook as porridge,,,,,,,false
+bajra,Pearl millet (bajra),बाजरा,cereal_millet,veg,6,all,low,iron_source,,,,,,,,,false
+jowar,Sorghum (jowar),ज्वार,cereal_millet,veg,6,all,low,,,,,,,,,,false
+poha,Flattened rice (poha),पोहा,cereal_millet,veg,6,all,low,,,Soak until soft,,,,,,,false
+suji,Semolina (suji),सूजी,cereal_millet,veg,6,all,low,,wheat,Cook as soft porridge,,,,,,,false
+moong_dal,Moong dal,मूँग दाल,pulse_legume,veg,6,all,low,protein_rich;iron_source,,Cook soft and mash,,,,,,,false
+masoor_dal,Masoor dal,मसूर दाल,pulse_legume,veg,6,all,low,protein_rich;iron_source,,Cook soft and mash,,,,,,,false
+toor_dal,Toor (arhar) dal,अरहर (तूर) दाल,pulse_legume,veg,6,all,low,protein_rich,,Cook soft and mash,,,,,,,false
+chana_dal,Chana dal,चना दाल,pulse_legume,veg,6,all,low,protein_rich,,Cook soft and mash,,,,,,,false
+kala_chana,Black chickpeas (kala chana),काला चना,pulse_legume,veg,12,all,low,protein_rich;iron_source,,Cook very soft and mash,,,,,,,false
+milk,Milk,दूध,milk_dairy,veg,12,all,medium,protein_rich;calcium_source,milk,As a drink only from 12 months,,,,,,,false
+curd,Curd (dahi),दही,milk_dairy,veg,6,all,medium,protein_rich;calcium_source,milk,Plain and unsweetened,,,,,,,false
+paneer,Paneer,पनीर,milk_dairy,veg,9,all,high,protein_rich;calcium_source;energy_dense,milk,Crumble or mash,,,,,,,false
+egg,Egg,अंडा,egg,egg,6,all,medium,protein_rich,egg,Cook well,,,,,,,false
+spinach,Spinach (palak),पालक,vegetable_green_leafy,veg,6,all,low,iron_source;vitamin_a_source,,Cook and mash or mix into dal,,,,,,,false
+fenugreek_leaves,Fenugreek leaves (methi),मेथी,vegetable_green_leafy,veg,6,all,low,iron_source;vitamin_a_source,,Cook and mash or mix into dal,,,,,,,false
+amaranth_leaves,Amaranth leaves (chaulai),चौलाई,vegetable_green_leafy,veg,6,all,low,iron_source;vitamin_a_source,,Cook and mash or mix into dal,,,,,,,false
+carrot,Carrot,गाजर,vegetable_other,veg,6,all,low,vitamin_a_source,,Cook and mash,,,,,,,false
+pumpkin,Pumpkin,कद्दू,vegetable_other,veg,6,all,low,vitamin_a_source,,Cook and mash,,,,,,,false
+bottle_gourd,Bottle gourd (lauki),लौकी,vegetable_other,veg,6,all,low,,,Cook and mash,,,,,,,false
+potato,Potato,आलू,vegetable_other,veg,6,all,low,,,Cook and mash,,,,,,,false
+sweet_potato,Sweet potato,शकरकंद,vegetable_other,veg,6,all,low,vitamin_a_source,,Cook and mash,,,,,,,false
+tomato,Tomato,टमाटर,vegetable_other,veg,6,all,low,,,Cook and mash,,,,,,,false
+banana,Banana,केला,fruit,veg,6,all,medium,,,Mash,,,,,,,false
+papaya,Papaya,पपीता,fruit,veg,6,all,medium,vitamin_a_source,,Mash ripe papaya,,,,,,,false
+mango,Mango,आम,fruit,veg,6,summer,medium,vitamin_a_source,,Mash ripe mango,,,,,,,false
+guava,Guava,अमरूद,fruit,veg,6,winter,low,vitamin_c_source,,Remove hard seeds and mash,,,,,,,false
+orange,Orange,संतरा,fruit,veg,6,winter,medium,vitamin_c_source,,Give small soft pieces without seeds,,,,,,,false
+groundnut_paste,Groundnut (peanut) paste or powder,मूँगफली का पेस्ट या पाउडर,nuts_oilseed,veg,12,all,low,energy_dense;protein_rich,peanut,Paste or powder only; never whole nuts,,,,,,,false
+sesame_powder,Sesame (til) powder,तिल का पाउडर,nuts_oilseed,veg,12,all,low,energy_dense;calcium_source,sesame,Powder only,,,,,,,false
+ghee,Ghee,घी,fat_oil,veg,6,all,high,energy_dense,milk,Small amount,,,,,,,false
+edible_oil,Edible oil,तेल,fat_oil,veg,6,all,medium,energy_dense,,Small amount,,,,,,,false
