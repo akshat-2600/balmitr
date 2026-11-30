@@ -1,0 +1,28 @@
+{
+  "provisional": true,
+  "note": "PLACEHOLDER RULES. Not taken from a guideline. The domain expert must review them (docs/ml/10_week7_food_notes.md).",
+  "min_age_months_for_foods": 6,
+  "meal_pattern": ["staple", "protein", "vegetable", "fruit", "energy_boost"],
+  "slots": {
+    "staple": ["cereal_millet"],
+    "protein": ["pulse_legume", "milk_dairy", "egg"],
+    "vegetable": ["vegetable_green_leafy", "vegetable_other"],
+    "fruit": ["fruit"],
+    "energy_boost": ["fat_oil", "nuts_oilseed"]
+  },
+  "priority_tags": {
+    "underweight": ["energy_dense", "protein_rich"],
+    "stunted": ["protein_rich", "calcium_source"],
+    "acute": ["energy_dense", "protein_rich"],
+    "overweight": []
+  },
+  "deprioritise_tags_for_overweight": ["energy_dense"],
+  "tag_text": {
+    "protein_rich": "Helps with protein",
+    "energy_dense": "Gives more energy in small amounts",
+    "calcium_source": "Source of calcium",
+    "iron_source": "Source of iron",
+    "vitamin_a_source": "Source of vitamin A",
+    "vitamin_c_source": "Source of vitamin C"
+  }
+}
