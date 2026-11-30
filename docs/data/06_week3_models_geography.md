@@ -1,0 +1,9 @@
+# Week 3 initial models and geography status
+
+The initial `Centre`, `Child`, and `Measurement` Django models and initial migration files implement the core Week 2 field design. MySQL 8, `mysqlclient`, utf8mb4 and UTC settings were already configured in the Week 3 backend scaffold. Foreign keys protect recorded data from cascading deletion; measurement positivity also has database check constraints. Date and choice validation uses Django's `full_clean()` and must be invoked by future serializers/services: `save()` alone does not run model validation. Client UUID uniqueness is currently global per entity. Version increments, optimistic locking, audit events, correction history, scoped permissions and consent verification are not yet implemented.
+
+The initial migrations are handwritten because no runnable Python/Django environment was available during authoring. Before merge, run `makemigrations --check --dry-run`, the model tests and migrations against a fresh MySQL database; correct any drift. The scaffold uses Django's temporary default user; replacing it after migrations have been applied requires a carefully planned migration. Do not put real child data into the development database.
+
+## Geography source and blocker
+
+The [Ministry of Panchayati Raj Local Government Directory](https://panchayat.gov.in/lgd/) is the intended official source for administrative location codes. No verified downloadable state/district/block export with provenance and usage terms was available in this workspace, and the Week 2 model does not define geography entities. No codes or fixtures have been fabricated. Acquire an official dated export, confirm its hierarchy/terms, design the corresponding geography models and then add a repeatable import with validation and provenance in an appropriately scoped task.

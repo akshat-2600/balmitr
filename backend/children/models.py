@@ -1,0 +1,86 @@
+import uuid
+from decimal import Decimal
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
+from django.db import models
+from django.utils import timezone
+
+
+class Child(models.Model):
+    class Sex(models.TextChoices):
+        FEMALE = "F", "Female"
+        MALE = "M", "Male"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    client_uuid = models.UUIDField(unique=True, default=uuid.uuid4, editable=False)
+    centre = models.ForeignKey("centres.Centre", on_delete=models.PROTECT, related_name="children")
+    name = models.CharField(max_length=200)
+    date_of_birth = models.DateField()
+    sex = models.CharField(max_length=1, choices=Sex.choices)
+    consent_status = models.CharField(max_length=32, default="pending")
+    consent_notice_version = models.CharField(max_length=64, blank=True)
+    consent_recorded_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="children_created")
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="children_updated")
+    version = models.PositiveIntegerField(default=1)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["centre", "deleted_at", "name", "id"], name="child_centre_list_idx"),
+            models.Index(fields=["centre", "updated_at", "id"], name="child_centre_sync_idx"),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.date_of_birth and self.date_of_birth > timezone.localdate():
+            raise ValidationError({"date_of_birth": "Date of birth cannot be in the future."})
+
+    def __str__(self):
+        return str(self.pk)
+
+
+class Measurement(models.Model):
+    class Position(models.TextChoices):
+        LYING = "lying", "Lying"
+        STANDING = "standing", "Standing"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    client_uuid = models.UUIDField(unique=True, default=uuid.uuid4, editable=False)
+    child = models.ForeignKey(Child, on_delete=models.PROTECT, related_name="measurements")
+    measurement_date = models.DateField()
+    weight_kg = models.DecimalField(max_digits=6, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    length_height_cm = models.DecimalField(max_digits=6, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    position = models.CharField(max_length=8, choices=Position.choices)
+    oedema = models.BooleanField()
+    muac_mm = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal("0.01"))])
+    measured_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="measurements_recorded")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="measurements_created")
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="measurements_updated")
+    version = models.PositiveIntegerField(default=1)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["child", "measurement_date", "id"], name="measurement_history_idx")]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(weight_kg__gt=0), name="measurement_weight_positive"),
+            models.CheckConstraint(condition=models.Q(length_height_cm__gt=0), name="measurement_height_positive"),
+            models.CheckConstraint(condition=models.Q(muac_mm__isnull=True) | models.Q(muac_mm__gt=0), name="measurement_muac_positive"),
+        ]
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if self.measurement_date:
+            if self.measurement_date > timezone.localdate():
+                errors["measurement_date"] = "Measurement date cannot be in the future."
+            elif self.child_id and self.measurement_date < self.child.date_of_birth:
+                errors["measurement_date"] = "Measurement date cannot be before birth."
+        if errors:
+            raise ValidationError(errors)
