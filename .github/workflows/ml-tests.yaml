@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - "ml/**"
-      - ".github/workflows/ml-tests.yml"
+      - ".github/workflows/ml-tests.yaml"
   push:
     branches: [develop]
     paths:
