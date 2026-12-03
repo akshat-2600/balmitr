@@ -1,0 +1,23 @@
+from django.contrib.auth.models import AbstractUser
+from django.db import models
+
+
+class User(AbstractUser):
+    class Role(models.TextChoices):
+        ADMIN = "admin", "Admin"
+        SUPERVISOR = "supervisor", "Supervisor"
+        AWW = "aww", "Anganwadi worker"
+        CAREGIVER = "caregiver", "Caregiver"
+
+    # No privileged default. Accounts must be assigned a role by an administrator.
+    role = models.CharField(max_length=16, choices=Role.choices, blank=True)
+    phone = models.CharField(max_length=32, blank=True)
+
+
+class CentreAssignment(models.Model):
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="centre_assignments")
+    centre = models.ForeignKey("centres.Centre", on_delete=models.PROTECT, related_name="assignments")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "centre"], name="unique_user_centre_assignment")]
