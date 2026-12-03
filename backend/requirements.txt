@@ -1,5 +1,6 @@
 Django==5.2.8
 djangorestframework==3.16.1
+djangorestframework-simplejwt==5.5.1
 drf-spectacular==0.28.0
 mysqlclient==2.2.7
 gunicorn==23.0.0
