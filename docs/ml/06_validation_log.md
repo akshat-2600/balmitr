@@ -1,5 +1,37 @@
 # Week 4 – Weight-for-Age: What Was Built and How I Check It (Student 5)
 
+## Week 4 review — 3 December 2026
+
+The roadmap assigns age in days/months, weight-for-age (WFA) using LMS,
+tests based on published WHO values, and configurable biologically
+implausible-value flags. The existing implementation provides these in
+`age.py`, `lms.py`, `growth.py`, `reference.py` and `config/thresholds.json`.
+It is a standalone ML/service module; integration with the backend belongs to
+later work. The month value is an average-month approximation for display and
+range checks; WHO 2006 table lookups use completed days.
+
+`ml/tests/test_wfa_published_who.py` checks both sexes at 0, 1, 4 and 13
+weeks against the seven SD columns in the published WHO tables
+([boys](https://www.who.int/docs/default-source/child-growth/child-growth-standards/indicators/weight-for-age/wfa-boys-0-13-zscores.pdf),
+[girls](https://cdn.who.int/media/docs/default-source/child-growth/child-growth-standards/indicators/weight-for-age/wfa-girls-0-13-zscores.pdf)).
+Those weights are rounded to 0.1 kg: the test allows 0.051 kg when comparing
+weights and 0.2 z-score when assessing those rounded weights. These are table
+checks, not independent WHO Anthro software outputs. The existing CSV of
+software cases does not document who obtained the results or which software
+version was used, so its independent provenance remains unverified.
+
+WHO's [Anthro Survey Analyser guide](https://www.who.int/docs/default-source/child-growth/child-growth-standards/software/anthro-survey-analyser-quickguide.pdf)
+specifies WFA flags below -6 or above +5. The existing configurable WFA
+limits match those strict boundaries, and the tests cover both boundaries and
+overrides. A flag is a prompt to check a measurement, not a diagnosis.
+
+Verification: 158 focused tests passed, including the new published-value
+checks, age, WFA, thresholds and LMS tests. Before those additions, the full
+existing ML suite passed (272 tests). An attempted direct download of the WHO
+expanded Excel files returned HTTP 403; full-table comparison and independent
+review of the existing converted CSVs remain open. The historical checklist
+below is retained as a record and is not a claim that its items were completed.
+
 ## 1. What is new
 | File | What it does |
 |---|---|
