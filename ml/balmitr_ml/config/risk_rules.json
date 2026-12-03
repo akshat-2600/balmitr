@@ -1,0 +1,29 @@
+{
+  "provisional": true,
+  "rules_version": "0.1.0-provisional",
+  "note": "PLACEHOLDER RULES. Levels and weights are my proposal, not a guideline. The domain expert must review them (docs/ml/11_week8_risk_notes.md).",
+  "high_if": ["SAM", "MAM", "severely_underweight", "severely_stunted"],
+  "watch_if": ["moderately_underweight", "stunted", "overweight", "obese", "WEIGHT_LOSS",
+               "WEIGHT_UNCHANGED", "GROWTH_FALTERING_SUSPECTED", "STATUS_WORSENED", "OVERDUE_FOLLOW_UP"],
+  "weights": {
+    "SAM": 100, "MAM": 60, "severely_underweight": 50, "severely_stunted": 40,
+    "moderately_underweight": 30, "stunted": 20, "GROWTH_FALTERING_SUSPECTED": 20,
+    "WEIGHT_LOSS": 15, "WEIGHT_UNCHANGED": 10, "STATUS_WORSENED": 10, "overweight": 10,
+    "obese": 10, "OVERDUE_FOLLOW_UP": 10
+  },
+  "reason_text": {
+    "SAM": "Severe acute malnutrition: refer as per protocol",
+    "MAM": "Moderate acute malnutrition: needs care and follow-up as per protocol",
+    "severely_underweight": "Weight is very low for age",
+    "severely_stunted": "Height is very low for age",
+    "moderately_underweight": "Weight is low for age",
+    "stunted": "Height is low for age",
+    "overweight": "Weight is high for height",
+    "obese": "Weight is very high for height",
+    "GROWTH_FALTERING_SUSPECTED": "No weight gain at several visits in a row",
+    "WEIGHT_LOSS": "Weight is lower than at the previous visit",
+    "WEIGHT_UNCHANGED": "Weight has not increased since the previous visit",
+    "STATUS_WORSENED": "Growth status is worse than at the previous visit",
+    "OVERDUE_FOLLOW_UP": "A follow-up visit is overdue"
+  }
+}
