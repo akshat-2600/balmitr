@@ -44,6 +44,27 @@ class Child(models.Model):
         return str(self.pk)
 
 
+class Guardian(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=200)
+    contact = models.CharField(max_length=200, blank=True)
+    locality = models.CharField(max_length=200, blank=True)
+    children = models.ManyToManyField(Child, through="GuardianChild", related_name="guardians")
+
+    def __str__(self):
+        return str(self.pk)
+
+
+class GuardianChild(models.Model):
+    guardian = models.ForeignKey(Guardian, on_delete=models.PROTECT, related_name="child_links")
+    child = models.ForeignKey(Child, on_delete=models.PROTECT, related_name="guardian_links")
+    relationship = models.CharField(max_length=100, blank=True)
+    access_active = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["guardian", "child"], name="unique_guardian_child")]
+
+
 class Measurement(models.Model):
     class Position(models.TextChoices):
         LYING = "lying", "Lying"

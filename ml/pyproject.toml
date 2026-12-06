@@ -16,3 +16,4 @@ balmitr_ml = ["config/*.json", "reference_data/**/*.csv"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
