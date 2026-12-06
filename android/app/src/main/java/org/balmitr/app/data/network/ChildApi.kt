@@ -1,0 +1,35 @@
+package org.balmitr.app.data.network
+
+import okhttp3.RequestBody
+import okhttp3.ResponseBody
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+import retrofit2.http.Query
+import retrofit2.http.Tag
+
+/** Raw responses require validation; these calls do not grant offline access. */
+interface ChildApi {
+    @GET("users/me/")
+    suspend fun currentUser(@Tag session: SessionSnapshot? = null): Response<ResponseBody>
+
+    @GET("centres/")
+    suspend fun centres(@Tag session: SessionSnapshot? = null): Response<ResponseBody>
+
+    @GET("children/")
+    suspend fun children(@Query("centre_id") centreId: String, @Query("search") search: String? = null,
+                         @Query("page") page: Int = 1, @Tag session: SessionSnapshot? = null): Response<ResponseBody>
+
+    @GET("children/deleted/")
+    suspend fun deletedChildren(@Query("centre_id") centreId: String, @Query("after") after: String? = null,
+                                @Tag session: SessionSnapshot? = null): Response<ResponseBody>
+
+    @POST("children/")
+    suspend fun register(@Body body: RequestBody, @Tag session: SessionSnapshot? = null): Response<ResponseBody>
+
+    @PUT("children/{id}/")
+    suspend fun update(@Path("id") id: String, @Body body: RequestBody, @Tag session: SessionSnapshot? = null): Response<ResponseBody>
+}

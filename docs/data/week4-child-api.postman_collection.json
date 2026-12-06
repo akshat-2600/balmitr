@@ -1,0 +1,23 @@
+{
+  "info": {
+    "name": "BalMitr Week 4 child registration",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Synthetic development data only. Set baseUrl, accessToken, centreId, childId and clientUuid as collection variables."
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "http://127.0.0.1:8000/api/v1"},
+    {"key": "accessToken", "value": ""},
+    {"key": "centreId", "value": ""},
+    {"key": "childId", "value": ""},
+    {"key": "clientUuid", "value": ""}
+  ],
+  "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{accessToken}}", "type": "string"}]},
+  "item": [
+    {"name": "Current user", "request": {"method": "GET", "url": "{{baseUrl}}/users/me/"}},
+    {"name": "Assigned centres", "request": {"method": "GET", "url": "{{baseUrl}}/centres/"}},
+    {"name": "List and search children", "request": {"method": "GET", "url": "{{baseUrl}}/children/?search=Example&page_size=25"}},
+    {"name": "Create child", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/children/", "body": {"mode": "raw", "raw": "{\"client_uuid\":\"{{clientUuid}}\",\"centre_id\":\"{{centreId}}\",\"name\":\"Example Child\",\"date_of_birth\":\"2024-01-01\",\"sex\":\"F\",\"guardian\":{\"name\":\"Example Guardian\",\"locality\":\"Example locality\"},\"consent\":{\"status\":\"pending\"}}"}}},
+    {"name": "Retrieve child", "request": {"method": "GET", "url": "{{baseUrl}}/children/{{childId}}/"}},
+    {"name": "Update child", "request": {"method": "PUT", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/children/{{childId}}/", "body": {"mode": "raw", "raw": "{\"client_uuid\":\"{{clientUuid}}\",\"name\":\"Example Child Updated\",\"date_of_birth\":\"2024-01-01\",\"sex\":\"F\",\"guardian\":{\"name\":\"Example Guardian\",\"locality\":\"Example locality\"},\"consent\":{\"status\":\"pending\"}}"}}}
+  ]
+}

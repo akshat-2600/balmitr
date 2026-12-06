@@ -1,5 +1,32 @@
 # Week 4 – Weight-for-Age: What Was Built and How I Check It (Student 5)
 
+## Developer-reported full-table comparison
+
+The developer has confirmed that the existing WHO Anthro software comparison
+was already performed. `ml/tests/who_reference_cases.csv` contains ten WFA
+cases and `ml/tests/test_who_reference_cases.py` compares them with a 0.01
+tolerance. The specific Anthro version and an independently reproducible
+record of the software outputs are not documented in this repository.
+
+The developer reported 59 focused tests passing on Windows with Python 3.13.14.
+The downloaded WHO expanded WFA workbooks were compared with the project
+WHO 2006 CSVs using `compare_wfa_reference.py`:
+
+| Table | Workbook SHA-256 | Days | Missing days | LMS mismatches |
+| --- | --- | ---: | ---: | ---: |
+| Boys | `b5b4748c6bfa5230e2eddafa1767629c349178b08d457f400b59422b8bfef86c` | 1857 | 0 | 0 |
+| Girls | `ee3ae12cb96c6c5541cdf43665c03ce6c984f877859a183a5f6104eb06a49a6e` | 1857 | 0 | 0 |
+
+These are developer-reported results from files downloaded from WHO; the
+hashes identify the compared files but do not independently verify their
+origin. The comparisons do not constitute WHO Anthro software validation.
+
+Follow-up: `scripts/compare_wfa_reference.py` compares every workbook day and
+L/M/S value with a project CSV and reports the workbook SHA-256. Its tests and
+the comparison have not been run. Obtain the two expanded workbooks directly
+from WHO; a checksum identifies the file but does not establish provenance.
+This comparison does not replace independent WHO Anthro software results.
+
 ## Week 4 review — 3 December 2026
 
 The roadmap assigns age in days/months, weight-for-age (WFA) using LMS,

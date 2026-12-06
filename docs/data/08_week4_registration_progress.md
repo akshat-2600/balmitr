@@ -1,5 +1,33 @@
 # Week 4 — Student 4 child registration progress
 
+Follow-up: consent events now record initial status and later changes, actor,
+notice version and time. The scoped `consent-history` action lists events;
+historical records are not backfilled. Identical retries of a create operation
+return the existing scoped record. Both features and migration 0003 require
+tests and a fresh-database migration check. Do not treat a staff assertion as
+independently verified consent.
+
+## Integration update — 6 December 2026
+
+The Week 4 integration adds authenticated child create, list, retrieve,
+search and full update endpoints at `/api/v1/children/`. Querysets use the
+existing centre-assignment scope. AWWs and assigned admins may write;
+supervisors may read. Lists are paginated and accept `search`, `centre_id`,
+`page` and `page_size`. The POST accepts the draft registration fields plus
+`centre_id`; PUT accepts the same fields except `centre_id`. IDs are not
+automatically merged: repeated operation IDs and possible matches on child
+name, date of birth, sex and guardian name are rejected for review.
+
+The recorded consent value is an operator assertion with a notice version,
+actor and timestamp, not independent verification. Consent changes are rejected
+until a consent-history workflow exists. Do not process real child data until
+the final notice, legal basis and operational privacy controls are reviewed.
+Tests were added for scoped access, validation and persistence, but must be run
+by the developer. Concurrent duplicate-person detection, partial updates,
+offline synchronization and independent privacy review remain open.
+
+The following original progress notes describe the state before this update.
+
 Student 4 is assigned child and guardian create/list/search/update APIs,
 validation (birth date, age, consent and duplicates), centre-scoped querysets,
 pagination, filters, tests and a Postman collection.

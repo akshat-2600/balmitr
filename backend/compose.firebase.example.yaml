@@ -1,0 +1,12 @@
+# Supply FIREBASE_PROJECT_ID and FIREBASE_CREDENTIALS_PATH in PowerShell.
+# Keep the credential file outside the repository and never commit it.
+services:
+  web:
+    environment:
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?Set FIREBASE_PROJECT_ID}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-admin.json
+    volumes:
+      - type: bind
+        source: ${FIREBASE_CREDENTIALS_PATH:?Set FIREBASE_CREDENTIALS_PATH}
+        target: /run/secrets/firebase-admin.json
+        read_only: true

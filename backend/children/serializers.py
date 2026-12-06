@@ -1,9 +1,10 @@
-"""Validation components only; no public routes until centre scoping exists."""
+"""Validation and representations for centre-scoped registration."""
 from datetime import date
 from collections.abc import Mapping
 
 from django.utils import timezone
 from rest_framework import serializers
+from drf_spectacular.utils import extend_schema_field
 
 from .models import Child
 
@@ -26,7 +27,7 @@ class GuardianInputSerializer(StrictInputSerializer):
 
 class ConsentInputSerializer(StrictInputSerializer):
     # An assertion in a request does not prove consent or authorise processing.
-    status = serializers.ChoiceField(choices=("pending", "recorded"))
+    status = serializers.ChoiceField(choices=("pending", "recorded", "withdrawn"))
     notice_version = serializers.CharField(max_length=64, required=False, allow_blank=False, trim_whitespace=True)
 
     def validate(self, attrs):
@@ -55,3 +56,56 @@ class ChildRegistrationInputSerializer(StrictInputSerializer):
         if value < cutoff:
             raise serializers.ValidationError("Child must be at most 72 months old.")
         return value
+
+
+class ChildCreateSerializer(ChildRegistrationInputSerializer):
+    centre_id = serializers.UUIDField()
+
+
+class GuardianOutputSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    contact = serializers.CharField(allow_blank=True)
+    locality = serializers.CharField(allow_blank=True)
+    relationship = serializers.CharField(allow_blank=True)
+
+
+class ChildOutputSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    client_uuid = serializers.UUIDField()
+    centre_id = serializers.UUIDField()
+    name = serializers.CharField()
+    date_of_birth = serializers.DateField()
+    sex = serializers.CharField()
+    version = serializers.IntegerField()
+    guardian = serializers.SerializerMethodField()
+    consent = serializers.SerializerMethodField()
+
+    @extend_schema_field(GuardianOutputSerializer(allow_null=True))
+    def get_guardian(self, obj):
+        link = obj.guardian_links.select_related("guardian").order_by("id").first()
+        if link is None:
+            return None
+        return {"name": link.guardian.name, "contact": link.guardian.contact,
+                "locality": link.guardian.locality, "relationship": link.relationship}
+
+    @extend_schema_field(serializers.DictField())
+    def get_consent(self, obj):
+        return {"status": obj.consent_status, "notice_version": obj.consent_notice_version,
+                "recorded_at": obj.consent_recorded_at}
+
+
+class ConsentEventSerializer(serializers.Serializer):
+    status = serializers.CharField()
+    notice_version = serializers.CharField(allow_blank=True)
+    actor_id = serializers.IntegerField()
+    recorded_at = serializers.DateTimeField()
+
+
+class ChildTombstoneSerializer(serializers.Serializer):
+    client_uuid = serializers.UUIDField()
+    deleted_at = serializers.DateTimeField()
+
+
+class ChildTombstonePageSerializer(serializers.Serializer):
+    results = ChildTombstoneSerializer(many=True)
+    next_after = serializers.UUIDField(allow_null=True)

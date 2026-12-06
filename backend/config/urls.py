@@ -3,12 +3,14 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 
-from accounts.views import LoginView, LogoutView, RefreshView
+from accounts.views import CurrentUserView, FirebaseExchangeView, LoginView, LogoutView, RefreshView
 from centres.views import AssignmentViewSet, CentreViewSet
+from children.views import ChildViewSet
 
 router = DefaultRouter()
 router.register("centres", CentreViewSet, basename="centre")
 router.register("centre-assignments", AssignmentViewSet, basename="centre-assignment")
+router.register("children", ChildViewSet, basename="child")
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -17,5 +19,7 @@ urlpatterns = [
     path("api/v1/auth/login/", LoginView.as_view(), name="login"),
     path("api/v1/auth/refresh/", RefreshView.as_view(), name="refresh"),
     path("api/v1/auth/logout/", LogoutView.as_view(), name="logout"),
+    path("api/v1/auth/firebase/", FirebaseExchangeView.as_view(), name="firebase-exchange"),
+    path("api/v1/users/me/", CurrentUserView.as_view(), name="current-user"),
 ]
 urlpatterns += [path("api/v1/", include(router.urls))]

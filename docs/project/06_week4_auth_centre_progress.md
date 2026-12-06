@@ -1,5 +1,11 @@
 # Week 4 — Student 3 authentication and centre work
 
+Integration update (6 December 2026): an authenticated `/api/v1/users/me/`
+endpoint now returns the server user ID, role and superuser flag. A scoped
+child API has been added; tests for these additions are written but have not
+been run. The user previously reported 35 backend tests passing before these
+changes. The original notes below are historical.
+
 This implementation is authored but has not been run or verified. Do not use
 it with real data before the requested checks and security review.
 

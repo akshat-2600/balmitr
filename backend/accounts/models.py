@@ -1,3 +1,5 @@
+import uuid
+
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
@@ -21,3 +23,10 @@ class CentreAssignment(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "centre"], name="unique_user_centre_assignment")]
+
+
+class FirebaseIdentity(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    uid_hash = models.CharField(max_length=64, unique=True)
+    user = models.OneToOneField(User, on_delete=models.PROTECT, related_name="firebase_identity")
+    created_at = models.DateTimeField(auto_now_add=True)
