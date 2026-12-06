@@ -1,5 +1,5 @@
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from rest_framework.test import APIClient
 
@@ -73,3 +73,17 @@ class AuthAndCentreTests(TestCase):
     def test_anonymous_and_invalid_login_denied(self):
         self.assertEqual(self.client.get(reverse("centre-list")).status_code, 401)
         self.assertEqual(self.client.post(reverse("login"), {"username": "worker", "password": "wrong"}, format="json").status_code, 401)
+
+    def test_current_user_is_authenticated_and_server_supplied(self):
+        self.assertEqual(self.client.get(reverse("current-user")).status_code, 401)
+        self.client.force_authenticate(self.aww)
+        result = self.client.get(reverse("current-user"))
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.data, {"id": self.aww.pk, "role": "aww", "is_superuser": False})
+
+    def test_development_settings_accept_emulator_host(self):
+        from config.settings.dev import ALLOWED_HOSTS
+        with override_settings(ALLOWED_HOSTS=ALLOWED_HOSTS):
+            response = self.client.get(reverse("firebase-exchange"), HTTP_HOST="10.0.2.2:8000")
+        # The host is accepted; GET is simply not a supported method.
+        self.assertEqual(response.status_code, 405)

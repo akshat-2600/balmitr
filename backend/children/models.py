@@ -65,6 +65,15 @@ class GuardianChild(models.Model):
         constraints = [models.UniqueConstraint(fields=["guardian", "child"], name="unique_guardian_child")]
 
 
+class ConsentEvent(models.Model):
+    """Staff-reported consent changes; entries are not independent verification."""
+    child = models.ForeignKey(Child, on_delete=models.PROTECT, related_name="consent_events")
+    status = models.CharField(max_length=32)
+    notice_version = models.CharField(max_length=64, blank=True)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="consent_events")
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+
 class Measurement(models.Model):
     class Position(models.TextChoices):
         LYING = "lying", "Lying"

@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,4 +24,99 @@ class DatabaseTest {
     @Test fun emptyCentreHasNoChildren() = runBlocking {
         assertEquals(emptyList<ChildEntity>(), db.childDao().observeByCentre("synthetic-centre").first())
     }
+
+    @Test fun childAndGuardianAreSavedTogether() = runBlocking {
+        db.centreDao().insert(CentreEntity("centre-a", "Synthetic centre"))
+        val child = child("child-a", "centre-a")
+        val guardian = GuardianEntity("guardian-a", null, "Synthetic guardian", null, null)
+        db.childDao().insertChildAndGuardian(child, guardian, GuardianChildEntity("guardian-a", "child-a", "parent"))
+        assertEquals(listOf(child), db.childDao().observeByCentre("centre-a").first())
+        assertEquals(listOf(guardian), db.childDao().guardiansForChild("child-a"))
+    }
+
+    @Test fun guardianFailureRollsBackChildInsert() = runBlocking {
+        db.centreDao().insert(CentreEntity("centre-a", "Synthetic centre"))
+        val guardian = GuardianEntity("guardian-a", null, "Synthetic guardian", null, null)
+        db.childDao().insertGuardian(guardian)
+        try {
+            db.childDao().insertChildAndGuardian(child("child-a", "centre-a"), guardian, GuardianChildEntity("guardian-a", "child-a", "parent"))
+            fail("Expected duplicate guardian insert to fail")
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            // The earlier child insert must roll back with the failed guardian insert.
+        }
+        assertEquals(emptyList<ChildEntity>(), db.childDao().observeByCentre("centre-a").first())
+    }
+
+    @Test fun separateAccountDatabasesDoNotShareChildRecords() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val backend = "https://synthetic-${java.util.UUID.randomUUID()}.test/"
+        val factory = AccountDatabaseFactory(context)
+        val accountOne = factory.open(backend, "101")
+        val accountTwo = factory.open(backend, "102")
+        try {
+            accountOne.centreDao().insert(CentreEntity("centre-a", "Synthetic centre"))
+            accountOne.childDao().insert(child("child-a", "centre-a"))
+            assertEquals(1, accountOne.childDao().observeByCentre("centre-a").first().size)
+            assertEquals(emptyList<ChildEntity>(), accountTwo.childDao().observeByCentre("centre-a").first())
+        } finally {
+            accountOne.close()
+            accountTwo.close()
+            context.deleteDatabase(AccountDatabaseFactory.databaseName(backend, "101"))
+            context.deleteDatabase(AccountDatabaseFactory.databaseName(backend, "102"))
+        }
+    }
+
+    @Test fun serverDeletionOnlyHidesMatchingSyncedChild() = runBlocking {
+        db.centreDao().insert(CentreEntity("centre-a", "Synthetic A"))
+        db.centreDao().insert(CentreEntity("centre-b", "Synthetic B"))
+        val synced = child("synced", "centre-a").copy(syncStatus = "SYNCED", serverId = "server-1", serverVersion = 1)
+        val pending = child("pending", "centre-a")
+        val other = child("other", "centre-b").copy(syncStatus = "SYNCED", serverId = "server-2", serverVersion = 1)
+        db.childDao().insert(synced)
+        db.childDao().insert(pending)
+        db.childDao().insert(other)
+        assertEquals(0, db.childDao().applyServerDeletion("pending", "centre-a", "2025-01-01T00:00:00Z"))
+        assertEquals(0, db.childDao().applyServerDeletion("other", "centre-a", "2025-01-01T00:00:00Z"))
+        assertEquals(1, db.childDao().applyServerDeletion("synced", "centre-a", "2025-01-01T00:00:00Z"))
+        assertEquals(listOf(pending), db.childDao().observeByCentre("centre-a").first())
+        assertEquals(listOf(other), db.childDao().observeByCentre("centre-b").first())
+        assertEquals(1, db.childDao().updateSynced("synced", "server-1", synced.name, synced.dateOfBirth,
+            synced.sex, 2, "pending", ""))
+        assertEquals(2, db.childDao().observeByCentre("centre-a").first().size)
+    }
+
+    @Test fun migrationPreservesExistingChildData() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val name = "migration-test-${java.util.UUID.randomUUID()}.db"
+        try {
+            val old = context.openOrCreateDatabase(name, android.content.Context.MODE_PRIVATE, null)
+            old.execSQL("CREATE TABLE users (serverId TEXT NOT NULL PRIMARY KEY, role TEXT NOT NULL)")
+            old.execSQL("CREATE TABLE centres (serverId TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL)")
+            old.execSQL("CREATE TABLE children (clientUuid TEXT NOT NULL PRIMARY KEY, serverId TEXT, centreServerId TEXT NOT NULL, name TEXT NOT NULL, dateOfBirth TEXT NOT NULL, sex TEXT NOT NULL, syncStatus TEXT NOT NULL, serverVersion INTEGER, updatedAt TEXT, deletedAt TEXT, FOREIGN KEY(centreServerId) REFERENCES centres(serverId) ON UPDATE NO ACTION ON DELETE RESTRICT)")
+            old.execSQL("CREATE INDEX index_children_centreServerId ON children (centreServerId)")
+            old.execSQL("CREATE UNIQUE INDEX index_children_serverId ON children (serverId)")
+            old.execSQL("INSERT INTO centres (serverId, name) VALUES ('centre-a', 'Synthetic centre')")
+            old.execSQL("INSERT INTO children (clientUuid, centreServerId, name, dateOfBirth, sex, syncStatus) VALUES ('child-a', 'centre-a', 'Synthetic child', '2024-01-01', 'F', 'PENDING')")
+            old.version = 1
+            old.close()
+            val migrated = Room.databaseBuilder(context, BalMitrDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+            try {
+                assertEquals(listOf(child("child-a", "centre-a")), migrated.childDao().observeByCentre("centre-a").first())
+                val guardian = GuardianEntity("guardian-a", null, "Synthetic guardian", null, null)
+                migrated.childDao().insertGuardian(guardian)
+                migrated.childDao().insertGuardianChild(GuardianChildEntity("guardian-a", "child-a", "parent"))
+                assertEquals(listOf(guardian), migrated.childDao().guardiansForChild("child-a"))
+            } finally {
+                migrated.close()
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
+    private fun child(id: String, centre: String) = ChildEntity(
+        clientUuid = id, serverId = null, centreServerId = centre, name = "Synthetic child",
+        dateOfBirth = "2024-01-01", sex = "F", syncStatus = "PENDING", serverVersion = null,
+        updatedAt = null, deletedAt = null,
+    )
 }

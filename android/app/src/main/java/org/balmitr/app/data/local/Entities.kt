@@ -4,6 +4,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import androidx.room.ColumnInfo
 
 @Entity(tableName = "users")
 data class UserEntity(@PrimaryKey val serverId: String, val role: String)
@@ -27,4 +28,30 @@ data class ChildEntity(
     val serverVersion: Int?,
     val updatedAt: String?,
     val deletedAt: String?,
+    @ColumnInfo(defaultValue = "'pending'") val consentStatus: String = "pending",
+    @ColumnInfo(defaultValue = "''") val consentNoticeVersion: String = "",
+)
+
+@Entity(tableName = "guardians", indices = [Index(value = ["serverId"], unique = true)])
+data class GuardianEntity(
+    @PrimaryKey val clientUuid: String,
+    val serverId: String?,
+    val name: String,
+    val contact: String?,
+    val locality: String?,
+)
+
+@Entity(
+    tableName = "guardian_children",
+    primaryKeys = ["guardianClientUuid", "childClientUuid"],
+    foreignKeys = [
+        ForeignKey(entity = GuardianEntity::class, parentColumns = ["clientUuid"], childColumns = ["guardianClientUuid"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = ChildEntity::class, parentColumns = ["clientUuid"], childColumns = ["childClientUuid"], onDelete = ForeignKey.RESTRICT),
+    ],
+    indices = [Index("childClientUuid")],
+)
+data class GuardianChildEntity(
+    val guardianClientUuid: String,
+    val childClientUuid: String,
+    val relationship: String,
 )

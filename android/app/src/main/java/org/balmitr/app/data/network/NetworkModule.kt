@@ -1,8 +1,10 @@
 package org.balmitr.app.data.network
 
 import dagger.Module
+import android.content.Context
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -16,9 +18,10 @@ import javax.inject.Singleton
 object NetworkModule {
     @Provides
     @Singleton
-    fun client(): OkHttpClient {
+    fun client(@ApplicationContext context: Context): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.NONE }
-        return OkHttpClient.Builder().addInterceptor(logging).build()
+        val session = SessionManager.get(context)
+        return OkHttpClient.Builder().addInterceptor(session.interceptor).authenticator(session.authenticator).addInterceptor(logging).build()
     }
 
     @Provides
@@ -28,4 +31,12 @@ object NetworkModule {
         .client(client)
         .addConverterFactory(MoshiConverterFactory.create())
         .build()
+
+    @Provides
+    @Singleton
+    fun authApi(retrofit: Retrofit): AuthApi = retrofit.create(AuthApi::class.java)
+
+    @Provides
+    @Singleton
+    fun childApi(retrofit: Retrofit): ChildApi = retrofit.create(ChildApi::class.java)
 }
