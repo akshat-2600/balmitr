@@ -1,0 +1,14 @@
+# Build from backend/ using: docker build --build-context growth=../ml -f Dockerfile.growth .
+FROM python:3.11-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential default-libmysqlclient-dev pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt 'setuptools>=68'
+COPY --from=growth /pyproject.toml /opt/balmitr-growth/pyproject.toml
+COPY --from=growth /balmitr_ml /opt/balmitr-growth/balmitr_ml
+RUN pip install --no-cache-dir --no-deps --no-build-isolation /opt/balmitr-growth
+COPY . .
+EXPOSE 8000
+CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
