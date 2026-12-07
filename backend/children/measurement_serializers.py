@@ -43,16 +43,31 @@ class MeasurementOutputSerializer(serializers.ModelSerializer):
     child_id = serializers.UUIDField(read_only=True)
     assessment = serializers.SerializerMethodField()
     method_warning = serializers.SerializerMethodField()
+    validation_warnings = serializers.SerializerMethodField()
 
     class Meta:
         model = Measurement
         fields = ("id", "client_uuid", "child_id", "measurement_date", "weight_kg", "length_height_cm",
-                  "position", "oedema", "muac_mm", "version", "assessment", "method_warning", "created_at", "updated_at")
+                  "position", "oedema", "muac_mm", "version", "assessment", "method_warning", "validation_warnings", "created_at", "updated_at")
 
     @staticmethod
     @extend_schema_field(serializers.JSONField(allow_null=True))
     def get_assessment(obj):
-        return None
+        event = obj.assessments.filter(measurement_version=obj.version, child_date_of_birth=obj.child.date_of_birth,
+                                       child_sex=obj.child.sex).order_by("-assessed_at").first()
+        if event is None:
+            return None
+        return {**event.result, "assessed_at": event.assessed_at.isoformat(), "measurement_version": event.measurement_version,
+                "review_status": "clinical_review_pending"}
+
+    @staticmethod
+    @extend_schema_field(serializers.ListField(child=serializers.CharField()))
+    def get_validation_warnings(obj):
+        previous = Measurement.objects.filter(child_id=obj.child_id, deleted_at__isnull=True,
+                                              measurement_date__lt=obj.measurement_date).order_by("-measurement_date", "-created_at", "id").first()
+        if previous and previous.position == obj.position and obj.length_height_cm < previous.length_height_cm:
+            return ["length_height_lower_than_previous_same_method"]
+        return []
 
     @staticmethod
     @extend_schema_field(serializers.CharField(allow_null=True))
