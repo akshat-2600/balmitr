@@ -113,7 +113,9 @@ fun MeasurementScreen(scope: ChildScope, centre: CentreAccess, child: ChildEntit
                         FilterChip(selected = profileTab == id, onClick = { profileTab = id }, label = { Text(stringResource(label)) })
                     }
                 }
-                if (profileTab == "overview" || profileTab == "growth") {
+                if (profileTab == "growth") {
+                    GrowthPanel(scope, centre, child)
+                } else if (profileTab == "overview") {
                 Text(stringResource(R.string.week5_latest), style = MaterialTheme.typography.titleMedium)
                 if (state.items.isEmpty()) Text(stringResource(R.string.week5_empty))
                 state.items.forEach { item ->
