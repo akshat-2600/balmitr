@@ -1,6 +1,6 @@
-from drf_spectacular.utils import OpenApiParameter, extend_schema
+from drf_spectacular.utils import OpenApiExample, OpenApiParameter, extend_schema
 from rest_framework import filters, mixins, status, viewsets
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import BasePermission, SAFE_METHODS
 from rest_framework.decorators import action
@@ -12,7 +12,7 @@ from centres.models import Centre
 from .models import Child
 from .serializers import (ChildCreateSerializer, ChildOutputSerializer, ChildRegistrationInputSerializer,
                           ChildTombstonePageSerializer, ConsentEventSerializer)
-from .services import register_child, update_child
+from .services import register_child, soft_delete_child, update_child
 
 
 class ChildPermission(BasePermission):
@@ -53,7 +53,14 @@ class ChildViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
             queryset = queryset.filter(centre_id=centre_id)
         return queryset
 
-    @extend_schema(request=ChildCreateSerializer, responses={200: ChildOutputSerializer, 201: ChildOutputSerializer})
+    @extend_schema(request=ChildCreateSerializer, responses={200: ChildOutputSerializer, 201: ChildOutputSerializer},
+                   examples=[OpenApiExample("Synthetic registration", request_only=True, value={
+                       "client_uuid": "11111111-1111-4111-8111-111111111111",
+                       "centre_id": "22222222-2222-4222-8222-222222222222",
+                       "name": "Synthetic child", "date_of_birth": "2025-01-01", "sex": "F",
+                       "guardian": {"name": "Synthetic guardian"},
+                       "consent": {"status": "pending"},
+                   })])
     def create(self, request):
         serializer = ChildCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -79,7 +86,7 @@ class ChildViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
             if not matches:
                 raise ValidationError({"detail": "Operation ID conflicts with an existing registration."})
             return Response(ChildOutputSerializer(existing).data)
-        child = register_child(centre=centre, actor=request.user, data=data)
+        child = register_child(centre=centre, actor=request.user, data=data, request_id=getattr(request, "request_id", None))
         return Response(ChildOutputSerializer(child).data, status=status.HTTP_201_CREATED)
 
     @extend_schema(request=ChildRegistrationInputSerializer, responses=ChildOutputSerializer)
@@ -88,7 +95,16 @@ class ChildViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         serializer = ChildRegistrationInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         return Response(ChildOutputSerializer(update_child(child=child, actor=request.user,
-                                                         data=serializer.validated_data)).data)
+                                                         data=serializer.validated_data,
+                                                         request_id=getattr(request, "request_id", None))).data)
+
+    @extend_schema(responses={204: None}, description="Soft-delete a child within an administrator's assigned centre.")
+    def destroy(self, request, pk=None):
+        if not (request.user.is_superuser or request.user.role == User.Role.ADMIN):
+            raise PermissionDenied("Only an assigned administrator may delete a child.")
+        child = self.get_object()
+        soft_delete_child(child=child, actor=request.user, request_id=getattr(request, "request_id", None))
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     @extend_schema(responses=ConsentEventSerializer(many=True))
     @action(detail=True, methods=["get"], url_path="consent-history")
