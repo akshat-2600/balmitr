@@ -6,6 +6,7 @@ Week 6 adds trend rules (history of visits).
 """
 from datetime import date
 from functools import lru_cache
+from math import isfinite
 
 from ._version import REFERENCE_VERSION, __version__
 from .age import DAYS_PER_MONTH, age_in_days, age_in_months, to_date
@@ -32,7 +33,12 @@ def _warn(indicator, code, message):
 
 
 def _is_number(x):
-    return isinstance(x, (int, float)) and not isinstance(x, bool) and x == x
+    if not isinstance(x, (int, float)) or isinstance(x, bool):
+        return False
+    try:
+        return isfinite(x)
+    except OverflowError:
+        return False
 
 
 def adjust_length_height(value_cm, position, age_days, cfg=None):
@@ -129,7 +135,14 @@ def assess_growth(data, data_dir=None, today=None):
     src = "who2006" if under5 else "who2007"
     age_key = days if under5 else int(days / DAYS_PER_MONTH)   # days (2006) or completed months (2007)
     sex, weight, oedema = p["sex"], p["weight_kg"], p["oedema"]
-    bmi = weight / (height / 100) ** 2
+    try:
+        bmi = weight / (height / 100) ** 2
+    except (OverflowError, ZeroDivisionError):
+        return {"ok": False, "errors": [_error("length_height_cm", "INVALID_VALUE",
+                                               "BMI cannot be calculated from these measurements")]}
+    if not isfinite(bmi):
+        return {"ok": False, "errors": [_error("length_height_cm", "INVALID_VALUE",
+                                               "BMI cannot be calculated from these measurements")]}
     warnings = []
 
     if adj:

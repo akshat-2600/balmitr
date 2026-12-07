@@ -1,0 +1,9 @@
+# Week 5 — Student 5 growth engine progress
+
+The existing installable `balmitr_ml` package implements WFA, length/height-for-age, weight-for-length/height and BMI-for-age using sex-specific reference CSVs. It returns structured indicator results, warnings and version information. Existing tests cover the indicators, sex-specific tables, unit inputs and method adjustments. The engine also contains older-child and later-week modules; this task does not modify those features.
+
+This task adds rejection of non-finite and unrepresentably large numeric measurements and handles BMI arithmetic that would otherwise overflow or divide by zero. These checks do not set clinical plausibility thresholds. Tests are provided but were not run by the assistant at the user's request.
+
+The user previously reported 59 published-WHO WFA tests passing and comparisons of both WHO WFA workbooks with 1,857 rows and zero LMS mismatches. The user also reported an Anthro comparison; software version and independent output records were not supplied. Do not interpret this as independent verification of every indicator or table. Reference provenance, all-indicator external comparisons and clinical review remain to be documented. `tests/who_cases_all_indicators.csv` contains cases but its source details and software version must be independently verified; do not replace or invent results.
+
+Student 4's measurement API currently returns `assessment: null` and intentionally contains a no-op call site. Connecting and persisting a real assessment belongs to the planned integration and requires the agreed backend and clinical contract. Python package metadata and the engine's internal version currently differ; reconcile the release policy before publishing a package or treating either value as a clinical approval.
