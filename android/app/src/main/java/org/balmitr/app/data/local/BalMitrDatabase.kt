@@ -96,6 +96,31 @@ interface MeasurementDao {
 }
 
 @Dao
+interface GrowthDao {
+    @Query("SELECT growth_assessments.* FROM growth_assessments INNER JOIN children ON children.clientUuid = growth_assessments.childClientUuid INNER JOIN measurements ON measurements.childClientUuid = children.clientUuid AND measurements.serverId = growth_assessments.measurementServerId WHERE children.clientUuid = :childId AND children.deletedAt IS NULL AND children.dateOfBirth = growth_assessments.childDateOfBirth AND children.sex = growth_assessments.childSex AND measurements.syncStatus = 'SYNCED' AND measurements.serverVersion = growth_assessments.measurementVersion ORDER BY growth_assessments.measurementDate DESC, growth_assessments.assessmentId DESC")
+    suspend fun currentAssessments(childId: String): List<GrowthAssessmentEntity>
+
+    @Query("DELETE FROM growth_assessments WHERE childClientUuid = :childId")
+    suspend fun deleteAssessments(childId: String)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAssessments(items: List<GrowthAssessmentEntity>)
+
+    @Transaction
+    suspend fun replaceAssessments(childId: String, items: List<GrowthAssessmentEntity>) {
+        require(items.all { it.childClientUuid == childId })
+        deleteAssessments(childId)
+        insertAssessments(items)
+    }
+
+    @Query("SELECT * FROM growth_curves WHERE source = :source AND indicator = :indicator AND sex = :sex LIMIT 1")
+    suspend fun curve(source: String, indicator: String, sex: String): GrowthCurveEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putCurve(item: GrowthCurveEntity)
+}
+
+@Dao
 interface CentreDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(centre: CentreEntity)
@@ -128,9 +153,18 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
     }
 }
 
-@Database(entities = [UserEntity::class, CentreEntity::class, ChildEntity::class, GuardianEntity::class, GuardianChildEntity::class, MeasurementEntity::class], version = 4, exportSchema = false)
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `growth_assessments` (`assessmentId` INTEGER NOT NULL, `childClientUuid` TEXT NOT NULL, `measurementServerId` TEXT NOT NULL, `measurementVersion` INTEGER NOT NULL, `childDateOfBirth` TEXT NOT NULL, `childSex` TEXT NOT NULL, `measurementDate` TEXT NOT NULL, `engineVersion` TEXT NOT NULL, `referenceVersion` TEXT NOT NULL, `assessedAt` TEXT NOT NULL, `reviewStatus` TEXT NOT NULL, `resultJson` TEXT NOT NULL, `fetchedAt` INTEGER NOT NULL, PRIMARY KEY(`assessmentId`), FOREIGN KEY(`childClientUuid`) REFERENCES `children`(`clientUuid`) ON UPDATE NO ACTION ON DELETE RESTRICT)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_growth_assessments_childClientUuid` ON `growth_assessments` (`childClientUuid`)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `growth_curves` (`source` TEXT NOT NULL, `indicator` TEXT NOT NULL, `sex` TEXT NOT NULL, `referenceVersion` TEXT NOT NULL, `engineVersion` TEXT NOT NULL, `tableSha256` TEXT NOT NULL, `reviewStatus` TEXT NOT NULL, `xUnit` TEXT NOT NULL, `yUnit` TEXT NOT NULL, `pointsJson` TEXT NOT NULL, `fetchedAt` INTEGER NOT NULL, PRIMARY KEY(`source`, `indicator`, `sex`))")
+    }
+}
+
+@Database(entities = [UserEntity::class, CentreEntity::class, ChildEntity::class, GuardianEntity::class, GuardianChildEntity::class, MeasurementEntity::class, GrowthAssessmentEntity::class, GrowthCurveEntity::class], version = 5, exportSchema = false)
 abstract class BalMitrDatabase : RoomDatabase() {
     abstract fun childDao(): ChildDao
     abstract fun centreDao(): CentreDao
     abstract fun measurementDao(): MeasurementDao
+    abstract fun growthDao(): GrowthDao
 }

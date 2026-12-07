@@ -10,7 +10,7 @@ class AccountDatabaseFactory(context: Context) {
 
     fun open(backend: String, userId: String): BalMitrDatabase =
         Room.databaseBuilder(appContext, BalMitrDatabase::class.java, databaseName(backend, userId))
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
 
     companion object {
         internal fun databaseName(backend: String, userId: String): String {
