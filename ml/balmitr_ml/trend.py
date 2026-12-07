@@ -13,6 +13,7 @@ history: list of dicts, one per visit, in any order:
 Use history_item_from_assessment() to build an item from an assess_growth result.
 """
 import json
+import math
 from functools import lru_cache
 from pathlib import Path
 
@@ -35,7 +36,12 @@ def load_trend_rules(path=RULES_PATH):
 
 
 def _is_number(x):
-    return isinstance(x, (int, float)) and not isinstance(x, bool) and x == x
+    if not isinstance(x, (int, float)) or isinstance(x, bool):
+        return False
+    try:
+        return math.isfinite(x)
+    except OverflowError:
+        return False
 
 
 def history_item_from_assessment(result, measurement_date):
@@ -63,6 +69,14 @@ def _clean(history):
         if not _is_number(h.get("weight_kg")) or h["weight_kg"] <= 0:
             errors.append({"index": i, "field": "weight_kg", "code": "INVALID_VALUE",
                            "message": "weight_kg must be a number above 0"})
+            continue
+        invalid_optional = False
+        for field in ("length_height_cm", "waz", "haz", "whz"):
+            value = h.get(field)
+            if value is not None and (not _is_number(value) or (field == "length_height_cm" and value <= 0)):
+                errors.append({"index": i, "field": field, "code": "INVALID_VALUE", "message": "Invalid numeric value"})
+                invalid_optional = True
+        if invalid_optional:
             continue
         items.append((d, h))
     dates = [d for d, _ in items]
