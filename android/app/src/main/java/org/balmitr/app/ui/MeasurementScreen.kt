@@ -1,0 +1,129 @@
+package org.balmitr.app.ui
+
+import android.app.DatePickerDialog
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import org.balmitr.app.R
+import org.balmitr.app.data.CentreAccess
+import org.balmitr.app.data.ChildScope
+import org.balmitr.app.data.MeasurementDraft
+import org.balmitr.app.data.validMeasurementDraft
+import org.balmitr.app.data.local.ChildEntity
+import org.balmitr.app.ui.components.BalMitrButton
+import java.util.Calendar
+
+internal fun measurementInputReady(draft: MeasurementDraft, birth: String, oedemaChoice: String): Boolean =
+    oedemaChoice in setOf("yes", "no") && validMeasurementDraft(draft, birth)
+
+@Composable
+fun MeasurementScreen(scope: ChildScope, centre: CentreAccess, child: ChildEntity, onBack: () -> Unit,
+                      model: MeasurementViewModel = viewModel()) {
+    val state by model.state.collectAsState()
+    var entering by rememberSaveable(child.clientUuid) { mutableStateOf(false) }
+    var profileTab by rememberSaveable(child.clientUuid) { mutableStateOf("overview") }
+    var date by rememberSaveable(child.clientUuid) { mutableStateOf("") }
+    var weight by rememberSaveable(child.clientUuid) { mutableStateOf("") }
+    var height by rememberSaveable(child.clientUuid) { mutableStateOf("") }
+    var muac by rememberSaveable(child.clientUuid) { mutableStateOf("") }
+    var position by rememberSaveable(child.clientUuid) { mutableStateOf("") }
+    var oedema by rememberSaveable(child.clientUuid) { mutableStateOf("") }
+    var requiredError by rememberSaveable(child.clientUuid) { mutableStateOf(false) }
+    var awaitingSave by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val canWrite = scope.role in setOf("aww", "admin") && child.consentStatus == "recorded"
+    LaunchedEffect(child.clientUuid, scope.userId, centre.id) { model.clear(); model.load(scope, centre, child.clientUuid) }
+    DisposableEffect(model) { onDispose { model.clear() } }
+    LaunchedEffect(state.message) {
+        if (awaitingSave && state.message == MeasurementMessage.SAVED) {
+            awaitingSave = false; entering = false
+            date = ""; weight = ""; height = ""; muac = ""; position = ""; oedema = ""
+        } else if (state.message == MeasurementMessage.FAILED) awaitingSave = false
+    }
+    BackHandler { if (entering) entering = false else onBack() }
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            TextButton(onClick = { if (entering) entering = false else onBack() }) { Text(stringResource(R.string.design_back)) }
+            Text(stringResource(if (entering) R.string.week5_record else R.string.week5_profile), style = MaterialTheme.typography.headlineMedium)
+            Text(child.name, style = MaterialTheme.typography.titleMedium)
+            Text(centre.name, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (state.busy) CircularProgressIndicator(Modifier.size(24.dp))
+            if (state.message != MeasurementMessage.NONE) Text(stringResource(when (state.message) {
+                MeasurementMessage.SAVED -> R.string.week5_saved_pending
+                MeasurementMessage.SYNCED -> R.string.week5_synced
+                MeasurementMessage.REFRESHED -> R.string.week5_refreshed
+                else -> R.string.week5_failure
+            }), color = if (state.message == MeasurementMessage.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+            if (entering) {
+                Text(stringResource(R.string.week5_date))
+                OutlinedButton(enabled = !state.busy, onClick = {
+                    val now = Calendar.getInstance()
+                    DatePickerDialog(context, { _, y, m, d -> date = formatBirthDate(y, m, d) },
+                        now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH)).apply { datePicker.maxDate = now.timeInMillis }.show()
+                }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(date.ifBlank { stringResource(R.string.week5_choose_date) }) }
+                OutlinedTextField(weight, { weight = it }, label = { Text(stringResource(R.string.week5_weight)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(height, { height = it }, label = { Text(stringResource(R.string.week5_height)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(muac, { muac = it }, label = { Text(stringResource(R.string.week5_muac)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text(stringResource(R.string.week5_method_guidance))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(position == "lying", { position = "lying" }, label = { Text(stringResource(R.string.week5_lying)) })
+                    FilterChip(position == "standing", { position = "standing" }, label = { Text(stringResource(R.string.week5_standing)) })
+                }
+                Text(stringResource(R.string.week5_oedema))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(oedema == "yes", { oedema = "yes" }, label = { Text(stringResource(R.string.week5_yes)) })
+                    FilterChip(oedema == "no", { oedema = "no" }, label = { Text(stringResource(R.string.week5_no)) })
+                }
+                if (requiredError) Text(stringResource(R.string.week5_required), color = MaterialTheme.colorScheme.error)
+                BalMitrButton(stringResource(R.string.week5_save), enabled = !state.busy, onClick = {
+                    val draft = MeasurementDraft(date, weight, height, position, oedema == "yes", muac.trim().ifBlank { null })
+                    requiredError = !measurementInputReady(draft, child.dateOfBirth, oedema)
+                    if (!requiredError) {
+                        awaitingSave = true
+                        model.save(scope, centre, child.clientUuid, draft)
+                    }
+                })
+            } else {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("overview" to R.string.week5_tab_overview, "growth" to R.string.week5_tab_growth,
+                        "followup" to R.string.week5_tab_followup, "visits" to R.string.week5_tab_visits,
+                        "diet" to R.string.week5_tab_diet).forEach { (id, label) ->
+                        FilterChip(selected = profileTab == id, onClick = { profileTab = id }, label = { Text(stringResource(label)) })
+                    }
+                }
+                if (profileTab == "overview" || profileTab == "growth") {
+                Text(stringResource(R.string.week5_latest), style = MaterialTheme.typography.titleMedium)
+                if (state.items.isEmpty()) Text(stringResource(R.string.week5_empty))
+                state.items.forEach { item ->
+                    OutlinedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {
+                        Text(item.measurementDate, style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.week5_values, item.weightKg, item.lengthHeightCm))
+                        Text(stringResource(if (item.syncStatus == "PENDING") R.string.design_status_pending else R.string.design_status_synced))
+                    } }
+                }
+                Text(stringResource(R.string.week5_assessment_pending), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (canWrite) BalMitrButton(stringResource(R.string.week5_record), enabled = !state.busy, onClick = { entering = true })
+                else if (scope.role in setOf("aww", "admin")) Text(stringResource(R.string.week5_consent_required))
+                OutlinedButton(onClick = { model.fetch(scope, centre, child.clientUuid) }, enabled = !state.busy && child.serverId != null, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.week5_refresh)) }
+                if (canWrite) OutlinedButton(onClick = { model.sync(scope, centre, child.clientUuid) }, enabled = !state.busy && child.serverId != null, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.week5_upload)) }
+                if (child.serverId == null) Text(stringResource(R.string.week5_child_pending))
+                } else {
+                    Text(stringResource(R.string.week5_tab_unavailable))
+                }
+            }
+        }
+    }
+}
