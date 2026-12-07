@@ -55,6 +55,7 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
     var sexMenu by remember { mutableStateOf(false) }
     var tab by rememberSaveable { mutableStateOf("home") }
     var search by rememberSaveable { mutableStateOf("") }
+    var childPage by rememberSaveable { mutableIntStateOf(0) }
     var name by rememberSaveable { mutableStateOf("") }
     var birth by rememberSaveable { mutableStateOf("") }
     var sex by rememberSaveable { mutableStateOf("") }
@@ -160,11 +161,14 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
                 Button(enabled = !state.busy, onClick = onSignOut, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 52.dp), shape = RoundedCornerShape(26.dp)) { Text(stringResource(R.string.design_sign_out)) }
             }
             if (state.centre != null && !registration && tab == "children") {
-                BalMitrSearchBar(search, { search = it }, stringResource(R.string.design_search))
-                val matching = state.children.filter { it.name.contains(search.trim(), ignoreCase = true) }
+                BalMitrSearchBar(search, { search = it; childPage = 0 }, stringResource(R.string.design_search))
+                val matching = state.children.filter { it.name.contains(search.trim(), ignoreCase = true) ||
+                    it.clientUuid.contains(search.trim(), ignoreCase = true) || it.serverId?.contains(search.trim(), ignoreCase = true) == true }
+                val lastPage = ((matching.size - 1).coerceAtLeast(0)) / 25
+                val currentPage = childPage.coerceIn(0, lastPage)
                 if (matching.isEmpty()) Text(stringResource(if (search.isBlank()) R.string.design_empty_children else R.string.design_no_matching))
                 else Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                    matching.forEachIndexed { index, child ->
+                    matching.drop(currentPage * 25).take(25).forEachIndexed { index, child ->
                         if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         val status = stringResource(if (child.syncStatus == "PENDING") R.string.design_status_pending else R.string.design_status_synced)
                         val age = remember(child.dateOfBirth) { ageInCompletedMonths(child.dateOfBirth) }
@@ -177,6 +181,11 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
                         }
                         BalMitrChildListItem(child.name, subtitle)
                     }
+                }
+                if (matching.size > 25) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(enabled = currentPage > 0, onClick = { childPage = currentPage - 1 }) { Text(stringResource(R.string.measurement_previous_page)) }
+                    Text(stringResource(R.string.measurement_page_number, currentPage + 1, lastPage + 1))
+                    TextButton(enabled = currentPage < lastPage, onClick = { childPage = currentPage + 1 }) { Text(stringResource(R.string.measurement_next_page)) }
                 }
                 OutlinedButton(enabled = !state.busy, onClick = { model.fetch() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.design_refresh)) }
                 if (state.scope?.role in setOf("aww", "admin")) {

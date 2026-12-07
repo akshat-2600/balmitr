@@ -99,9 +99,10 @@ class DatabaseTest {
             old.execSQL("INSERT INTO children (clientUuid, centreServerId, name, dateOfBirth, sex, syncStatus) VALUES ('child-a', 'centre-a', 'Synthetic child', '2024-01-01', 'F', 'PENDING')")
             old.version = 1
             old.close()
-            val migrated = Room.databaseBuilder(context, BalMitrDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+            val migrated = Room.databaseBuilder(context, BalMitrDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
             try {
                 assertEquals(listOf(child("child-a", "centre-a")), migrated.childDao().observeByCentre("centre-a").first())
+                assertEquals(emptyList<MeasurementEntity>(), migrated.measurementDao().forChild("child-a"))
                 val guardian = GuardianEntity("guardian-a", null, "Synthetic guardian", null, null)
                 migrated.childDao().insertGuardian(guardian)
                 migrated.childDao().insertGuardianChild(GuardianChildEntity("guardian-a", "child-a", "parent"))
@@ -112,6 +113,31 @@ class DatabaseTest {
         } finally {
             context.deleteDatabase(name)
         }
+    }
+
+    @Test fun measurementsRemainChildScopedAndPendingUntilAcknowledged() = runBlocking {
+        db.centreDao().insert(CentreEntity("centre-a", "Synthetic"))
+        db.childDao().insert(child("child-a", "centre-a"))
+        db.childDao().insert(child("child-b", "centre-a"))
+        val item = MeasurementEntity("measurement-a", null, "child-a", "2025-01-01", "9.10", "75.00", "lying", false, null, "PENDING", null)
+        db.measurementDao().insert(item)
+        assertEquals(listOf(item), db.measurementDao().pending("child-a"))
+        assertEquals(emptyList<MeasurementEntity>(), db.measurementDao().forChild("child-b"))
+        assertEquals(0, db.measurementDao().markSynced("measurement-a", "child-b", "server-a", 1))
+        assertEquals(1, db.measurementDao().markSynced("measurement-a", "child-a", "server-a", 1))
+        assertEquals(emptyList<MeasurementEntity>(), db.measurementDao().pending("child-a"))
+        assertEquals("SYNCED", db.measurementDao().forChild("child-a").single().syncStatus)
+    }
+
+    @Test fun childSearchPagesByNameAndIdentifierWithinCentre() = runBlocking {
+        db.centreDao().insert(CentreEntity("centre-a", "Synthetic A"))
+        db.centreDao().insert(CentreEntity("centre-b", "Synthetic B"))
+        db.childDao().insert(child("child-a", "centre-a").copy(name = "A Child"))
+        db.childDao().insert(child("child-b", "centre-a").copy(name = "B Child"))
+        db.childDao().insert(child("child-c", "centre-b").copy(name = "C Child"))
+        assertEquals("child-b", db.childDao().searchPage("centre-a", "Child", 1, 1).single().clientUuid)
+        assertEquals("child-a", db.childDao().searchPage("centre-a", "child-a", 25, 0).single().clientUuid)
+        assertEquals(emptyList<ChildEntity>(), db.childDao().searchPage("centre-a", "child-c", 25, 0))
     }
 
     private fun child(id: String, centre: String) = ChildEntity(
