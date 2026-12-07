@@ -46,6 +46,8 @@ internal fun chartData(curve: GrowthCurveEntity, assessments: List<GrowthAssessm
     val observed = assessments.mapNotNull { event ->
         if (event.referenceVersion != curve.referenceVersion || event.engineVersion != curve.engineVersion || event.childSex != curve.sex) return@mapNotNull null
         val result = JSONObject(event.resultJson)
+        val checksums = result.optJSONObject("reference_checksums") ?: return@mapNotNull null
+        if (checksums.optString(curve.indicator) != curve.tableSha256) return@mapNotNull null
         val indicator = result.getJSONObject("indicators").getJSONObject(key)
         if (indicator.optString("reference") != "who2006" ||
             (key == "whz" && indicator.optString("table") != curve.indicator)) return@mapNotNull null

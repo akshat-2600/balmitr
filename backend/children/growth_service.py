@@ -12,6 +12,7 @@ def assess_measurement(measurement):
     """Prepare the engine input. The caller owns authorization and persistence."""
     try:
         from balmitr_ml import assess_growth
+        from balmitr_ml.reference import DATA_DIR, VALID_INDICATORS, normalize_sex
         result = assess_growth({
             "sex": measurement.child.sex, "date_of_birth": measurement.child.date_of_birth,
             "measurement_date": measurement.measurement_date, "weight_kg": float(measurement.weight_kg),
@@ -21,8 +22,23 @@ def assess_measurement(measurement):
         })
         if not isinstance(result, dict) or not isinstance(result.get("ok"), bool):
             raise GrowthUnavailable("Unexpected engine response")
+        if result["ok"]:
+            indicators = result["indicators"]
+            mapping = {"waz": "wfa", "haz": "lhfa" if indicators["haz"]["reference"] == "who2006" else "hfa",
+                       "baz": "bfa", "whz": indicators["whz"]["table"]}
+            checksums = {}
+            sex = normalize_sex(measurement.child.sex)
+            for key, name in mapping.items():
+                source = indicators[key]["reference"]
+                if source is None and name is None:
+                    continue
+                if source not in VALID_INDICATORS or name not in VALID_INDICATORS[source]:
+                    raise GrowthUnavailable("Unexpected reference metadata")
+                path = DATA_DIR / source / f"{name}_{sex}.csv"
+                checksums[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+            result["reference_checksums"] = checksums
         return result
-    except (ImportError, OSError, ValueError, TypeError, ArithmeticError) as exc:
+    except (ImportError, OSError, ValueError, TypeError, ArithmeticError, KeyError) as exc:
         raise GrowthUnavailable("Growth engine is unavailable") from exc
 
 

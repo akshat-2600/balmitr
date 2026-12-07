@@ -73,6 +73,8 @@ class InstalledGrowthIntegrationTests(TestCase):
         result = assess_measurement(measurement)
         self.assertTrue(result["ok"])
         self.assertEqual(set(result["indicators"]), {"waz", "haz", "whz", "baz"})
+        self.assertEqual(result["reference_checksums"]["wfa"], reference_curves("wfa", "F", 1)["table_sha256"])
+        self.assertEqual(result["reference_checksums"]["wfl"], reference_curves("wfl", "F", 1)["table_sha256"])
         self.assertEqual(Measurement.objects.count(), 0)
 
     def test_assigned_worker_receives_real_paginated_curves(self):
