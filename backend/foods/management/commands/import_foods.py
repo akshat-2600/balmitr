@@ -28,7 +28,8 @@ def parse_file(path):
                     seen.add(code)
                     if row["reviewed"].strip().lower() != "false":
                         raise ValueError("Imports must be unreviewed; review is performed separately")
-                    split = lambda name: [part.strip() for part in row[name].split(";") if part.strip()]
+                    def split(name):
+                        return [part.strip() for part in row[name].split(";") if part.strip()]
                     data = {field: row[field].strip() for field in
                             ("name_en", "name_hi", "group", "diet", "price_band", "form_note", "nutrient_source")}
                     data.update(food_id=code, min_age_months=int(row["min_age_months"]), seasons=split("season"),
