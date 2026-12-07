@@ -15,6 +15,7 @@ import org.balmitr.app.data.CentreAccessRevokedException
 import org.balmitr.app.data.ChildRepository
 import org.balmitr.app.data.ChildScope
 import org.balmitr.app.data.GrowthRepository
+import org.balmitr.app.data.MeasurementRepository
 import org.balmitr.app.data.local.AccountDatabaseFactory
 import org.balmitr.app.data.local.GrowthAssessmentEntity
 import org.balmitr.app.data.local.GrowthCurveEntity
@@ -28,7 +29,9 @@ class GrowthViewModel(application: Application) : AndroidViewModel(application) 
     private val session = SessionManager.get(application)
     private val api = NetworkModule.childApi(NetworkModule.retrofit(NetworkModule.client(application)))
     private val factory = AccountDatabaseFactory(application)
-    private val repository = GrowthRepository(api, ChildRepository(api, session, factory), factory)
+    private val childRepository = ChildRepository(api, session, factory)
+    private val measurements = MeasurementRepository(api, childRepository, factory)
+    private val repository = GrowthRepository(api, childRepository, factory)
     private val mutable = MutableStateFlow(GrowthState())
     val state = mutable.asStateFlow()
     private var job: Job? = null
@@ -42,6 +45,7 @@ class GrowthViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 val result = withContext(Dispatchers.IO) {
                     if (refresh) {
+                        measurements.fetch(scope, centre, child)
                         repository.refreshAssessments(scope, centre, child)
                         repository.refreshCurve(scope, centre, indicator, sex)
                     }

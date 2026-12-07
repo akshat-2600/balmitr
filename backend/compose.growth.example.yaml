@@ -1,0 +1,10 @@
+# Local synthetic-data development only; layer on compose.yaml and the Firebase override.
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.growth
+      additional_contexts:
+        growth: ../ml
+    environment:
+      GROWTH_ASSESSMENT_ENABLED: 'true'
