@@ -8,6 +8,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -56,6 +57,7 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
     var tab by rememberSaveable { mutableStateOf("home") }
     var search by rememberSaveable { mutableStateOf("") }
     var childPage by rememberSaveable { mutableIntStateOf(0) }
+    var selectedChildId by rememberSaveable { mutableStateOf<String?>(null) }
     var name by rememberSaveable { mutableStateOf("") }
     var birth by rememberSaveable { mutableStateOf("") }
     var sex by rememberSaveable { mutableStateOf("") }
@@ -65,6 +67,13 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
     var consent by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     LaunchedEffect(model) { model.load() }
+    val selectedChild = state.children.firstOrNull { it.clientUuid == selectedChildId }
+    val selectedScope = state.scope
+    val selectedCentre = state.centre
+    if (selectedChildId != null && selectedChild != null && selectedScope != null && selectedCentre != null && selectedChild.centreServerId == selectedCentre.id) {
+        MeasurementScreen(selectedScope, selectedCentre, selectedChild, onBack = { selectedChildId = null })
+        return
+    }
     fun clearDraft() { name = ""; birth = ""; sex = ""; guardian = ""; locality = ""; notice = ""; consent = false; registrationStep = 1; validationError = null }
     LaunchedEffect(state.message) {
         if (waitingForSave && state.message.isNotBlank()) {
@@ -179,7 +188,9 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
                                 pluralStringResource(R.plurals.design_age_months, months, months))
                             stringResource(R.string.design_age_status, ageText, status)
                         }
-                        BalMitrChildListItem(child.name, subtitle)
+                        Box(Modifier.fillMaxWidth().clickable { selectedChildId = child.clientUuid }) {
+                            BalMitrChildListItem(child.name, subtitle)
+                        }
                     }
                 }
                 if (matching.size > 25) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
