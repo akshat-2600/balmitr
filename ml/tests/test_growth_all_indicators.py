@@ -152,6 +152,20 @@ def test_invalid_values(run, field, value):
     assert r["ok"] is False and codes(r) == {"INVALID_VALUE"}
 
 
+@pytest.mark.parametrize("field", ["weight_kg", "length_height_cm", "muac_mm"])
+@pytest.mark.parametrize("value", [float("inf"), float("-inf"), float("nan"), 10**400])
+def test_nonfinite_and_unrepresentable_measurements_are_rejected(run, field, value):
+    result = run(**{field: value})
+    assert result["ok"] is False
+    assert any(error["field"] == field and error["code"] == "INVALID_VALUE" for error in result["errors"])
+
+
+def test_tiny_height_does_not_cause_division_by_zero(run):
+    result = run(length_height_cm=1e-320)
+    assert result["ok"] is False
+    assert "INVALID_VALUE" in codes(result)
+
+
 def test_dates(run):
     assert codes(run(measurement_date="2024-12-31")) == {"BEFORE_BIRTH"}
     assert codes(run(measurement_date="2027-01-01")) == {"FUTURE_DATE"}
