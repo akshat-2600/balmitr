@@ -18,6 +18,9 @@ interface ChildDao {
     @Query("SELECT * FROM children WHERE centreServerId = :centreId AND deletedAt IS NULL ORDER BY name")
     fun observeByCentre(centreId: String): Flow<List<ChildEntity>>
 
+    @Query("SELECT * FROM children WHERE centreServerId = :centreId AND deletedAt IS NULL AND (name LIKE '%' || :search || '%' ESCAPE '\\' OR clientUuid LIKE '%' || :search || '%' ESCAPE '\\' OR serverId LIKE '%' || :search || '%' ESCAPE '\\') ORDER BY name, clientUuid LIMIT :limit OFFSET :offset")
+    suspend fun searchPage(centreId: String, search: String, limit: Int, offset: Int): List<ChildEntity>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(child: ChildEntity)
 
@@ -71,6 +74,28 @@ interface ChildDao {
 }
 
 @Dao
+interface MeasurementDao {
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(item: MeasurementEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfMissing(item: MeasurementEntity): Long
+
+    @Query("SELECT * FROM measurements WHERE childClientUuid = :childId ORDER BY measurementDate DESC, clientUuid")
+    suspend fun forChild(childId: String): List<MeasurementEntity>
+
+    @Query("SELECT * FROM measurements WHERE childClientUuid = :childId AND syncStatus = 'PENDING' ORDER BY measurementDate, clientUuid")
+    suspend fun pending(childId: String): List<MeasurementEntity>
+
+    @Query("UPDATE measurements SET serverId = :serverId, serverVersion = :version, syncStatus = 'SYNCED' WHERE clientUuid = :clientId AND childClientUuid = :childId AND syncStatus = 'PENDING'")
+    suspend fun markSynced(clientId: String, childId: String, serverId: String, version: Int): Int
+
+    @Query("UPDATE measurements SET measurementDate = :date, weightKg = :weight, lengthHeightCm = :height, position = :position, oedema = :oedema, muacMm = :muac, serverVersion = :version WHERE clientUuid = :clientId AND childClientUuid = :childId AND serverId = :serverId AND syncStatus = 'SYNCED'")
+    suspend fun refreshSynced(clientId: String, childId: String, serverId: String, date: String, weight: String,
+                              height: String, position: String, oedema: Boolean, muac: String?, version: Int): Int
+}
+
+@Dao
 interface CentreDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(centre: CentreEntity)
@@ -95,8 +120,17 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
-@Database(entities = [UserEntity::class, CentreEntity::class, ChildEntity::class, GuardianEntity::class, GuardianChildEntity::class], version = 3, exportSchema = false)
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `measurements` (`clientUuid` TEXT NOT NULL, `serverId` TEXT, `childClientUuid` TEXT NOT NULL, `measurementDate` TEXT NOT NULL, `weightKg` TEXT NOT NULL, `lengthHeightCm` TEXT NOT NULL, `position` TEXT NOT NULL, `oedema` INTEGER NOT NULL, `muacMm` TEXT, `syncStatus` TEXT NOT NULL, `serverVersion` INTEGER, PRIMARY KEY(`clientUuid`), FOREIGN KEY(`childClientUuid`) REFERENCES `children`(`clientUuid`) ON UPDATE NO ACTION ON DELETE RESTRICT)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_measurements_childClientUuid` ON `measurements` (`childClientUuid`)")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_measurements_serverId` ON `measurements` (`serverId`)")
+    }
+}
+
+@Database(entities = [UserEntity::class, CentreEntity::class, ChildEntity::class, GuardianEntity::class, GuardianChildEntity::class, MeasurementEntity::class], version = 4, exportSchema = false)
 abstract class BalMitrDatabase : RoomDatabase() {
     abstract fun childDao(): ChildDao
     abstract fun centreDao(): CentreDao
+    abstract fun measurementDao(): MeasurementDao
 }

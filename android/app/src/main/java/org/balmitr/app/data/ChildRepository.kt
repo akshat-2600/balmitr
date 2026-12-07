@@ -47,12 +47,12 @@ class ChildRepository(private val api: ChildApi, private val session: SessionMan
         return ChildScope(userId, if (profile.optBoolean("is_superuser")) "admin" else role, centres, snapshot)
     }
 
-    private fun checkScope(scope: ChildScope, centre: CentreAccess, write: Boolean = false) {
+    internal fun checkScope(scope: ChildScope, centre: CentreAccess, write: Boolean = false) {
         if (!session.isCurrent(scope.session) || centre !in scope.centres ||
             (write && scope.role !in setOf("aww", "admin"))) throw IOException("Centre access is unavailable.")
     }
 
-    private suspend fun verifyCentreAccess(scope: ChildScope, centre: CentreAccess) {
+    internal suspend fun verifyCentreAccess(scope: ChildScope, centre: CentreAccess) {
         checkScope(scope, centre)
         val response = api.centres(scope.session)
         if (response.code() == 401 || response.code() == 403) throw CentreAccessRevokedException()
@@ -61,6 +61,20 @@ class ChildRepository(private val api: ChildApi, private val session: SessionMan
         checkScope(scope, centre)
         if ((0 until centres.length()).none { centres.getJSONObject(it).getString("id") == centre.id })
             throw CentreAccessRevokedException()
+    }
+
+    suspend fun cachedPage(scope: ChildScope, centre: CentreAccess, query: String, page: Int, pageSize: Int = 25): List<ChildEntity> {
+        checkScope(scope, centre)
+        require(page >= 1 && pageSize in 1..100 && query.length <= 200)
+        val offset = (page.toLong() - 1) * pageSize
+        require(offset <= Int.MAX_VALUE)
+        val escaped = query.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        val db = databases.open(BuildConfig.BASE_URL, scope.userId)
+        return try {
+            val rows = db.childDao().searchPage(centre.id, escaped, pageSize, offset.toInt())
+            checkScope(scope, centre)
+            rows
+        } finally { db.close() }
     }
 
     suspend fun cached(scope: ChildScope, centre: CentreAccess): List<ChildEntity> {

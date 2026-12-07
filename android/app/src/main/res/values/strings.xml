@@ -149,4 +149,7 @@
     <string name="design_loading">Loading your workspace</string>
     <string name="design_dev_notice">Development workflow: use synthetic data only.</string>
     <string name="design_logo_description">BalMitr logo</string>
+    <string name="measurement_previous_page">Previous</string>
+    <string name="measurement_next_page">Next</string>
+    <string name="measurement_page_number">Page %1$d of %2$d</string>
 </resources>

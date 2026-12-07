@@ -16,7 +16,7 @@ object DatabaseModule {
     @Singleton
     fun database(@ApplicationContext context: Context): BalMitrDatabase =
         Room.databaseBuilder(context, BalMitrDatabase::class.java, "balmitr.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
 
     @Provides
     fun childDao(database: BalMitrDatabase): ChildDao = database.childDao()

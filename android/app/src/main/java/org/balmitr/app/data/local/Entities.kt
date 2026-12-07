@@ -55,3 +55,20 @@ data class GuardianChildEntity(
     val childClientUuid: String,
     val relationship: String,
 )
+
+@Entity(tableName = "measurements", foreignKeys = [ForeignKey(entity = ChildEntity::class,
+    parentColumns = ["clientUuid"], childColumns = ["childClientUuid"], onDelete = ForeignKey.RESTRICT)],
+    indices = [Index("childClientUuid"), Index(value = ["serverId"], unique = true)])
+data class MeasurementEntity(
+    @PrimaryKey val clientUuid: String,
+    val serverId: String?,
+    val childClientUuid: String,
+    val measurementDate: String,
+    val weightKg: String,
+    val lengthHeightCm: String,
+    val position: String,
+    val oedema: Boolean,
+    val muacMm: String?,
+    val syncStatus: String,
+    val serverVersion: Int?,
+)
