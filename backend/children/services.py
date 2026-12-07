@@ -1,12 +1,13 @@
 """Registration persistence; callers must authorize the centre first."""
 from django.db import IntegrityError, transaction
 from django.utils import timezone
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 
+from accounts.models import AuditEvent
 from .models import Child, ConsentEvent, Guardian, GuardianChild
 
 
-def register_child(*, centre, actor, data):
+def register_child(*, centre, actor, data, request_id=None):
     guardian_data = dict(data["guardian"])
     relationship = guardian_data.pop("relationship", "")
     consent = data["consent"]
@@ -32,14 +33,18 @@ def register_child(*, centre, actor, data):
             GuardianChild.objects.create(child=child, guardian=guardian, relationship=relationship)
             ConsentEvent.objects.create(child=child, actor=actor, status=consent["status"],
                                         notice_version=consent.get("notice_version", ""))
+            AuditEvent.objects.create(actor=actor, entity_type="child", entity_id=child.pk,
+                                      action="create", request_id=request_id)
             return child
     except IntegrityError as exc:
         raise ValidationError({"detail": "Registration could not be saved; check the operation ID."}) from exc
 
 
 @transaction.atomic
-def update_child(*, child, actor, data):
+def update_child(*, child, actor, data, request_id=None):
     child = Child.objects.select_for_update().get(pk=child.pk)
+    if child.deleted_at is not None:
+        raise NotFound()
     if data["client_uuid"] != child.client_uuid:
         raise ValidationError({"client_uuid": "The operation ID cannot be changed."})
     consent = data["consent"]
@@ -74,4 +79,19 @@ def update_child(*, child, actor, data):
         child.consent_recorded_at = timezone.now()
     child.version += 1
     child.save()
+    AuditEvent.objects.create(actor=actor, entity_type="child", entity_id=child.pk,
+                              action="update", request_id=request_id)
     return child
+
+
+@transaction.atomic
+def soft_delete_child(*, child, actor, request_id=None):
+    child = Child.objects.select_for_update().get(pk=child.pk)
+    if child.deleted_at is not None:
+        raise NotFound()
+    child.deleted_at = timezone.now()
+    child.updated_by = actor
+    child.version += 1
+    child.save(update_fields=["deleted_at", "updated_by", "updated_at", "version"])
+    AuditEvent.objects.create(actor=actor, entity_type="child", entity_id=child.pk,
+                              action="delete", request_id=request_id)

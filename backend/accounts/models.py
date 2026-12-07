@@ -30,3 +30,13 @@ class FirebaseIdentity(models.Model):
     uid_hash = models.CharField(max_length=64, unique=True)
     user = models.OneToOneField(User, on_delete=models.PROTECT, related_name="firebase_identity")
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class AuditEvent(models.Model):
+    """Metadata-only record of a successful, explicitly audited mutation."""
+    actor = models.ForeignKey(User, on_delete=models.PROTECT, related_name="audit_events")
+    entity_type = models.CharField(max_length=32)
+    entity_id = models.UUIDField()
+    action = models.CharField(max_length=16)
+    request_id = models.UUIDField(null=True, blank=True)
+    occurred_at = models.DateTimeField(auto_now_add=True)

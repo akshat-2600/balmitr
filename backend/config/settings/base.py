@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "children",
 ]
 MIDDLEWARE = [
+    "config.middleware.RequestIdMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -91,3 +92,9 @@ SIMPLE_JWT = {
     "BLACKLIST_AFTER_ROTATION": True,
 }
 SPECTACULAR_SETTINGS = {"TITLE": "BalMitr API", "VERSION": "0.1.0"}
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"request_correlation": {"class": "logging.StreamHandler"}},
+    "loggers": {"config.middleware": {"handlers": ["request_correlation"], "level": "INFO", "propagate": False}},
+}
