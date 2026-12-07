@@ -114,3 +114,19 @@ class Measurement(models.Model):
                 errors["measurement_date"] = "Measurement date cannot be before birth."
         if errors:
             raise ValidationError(errors)
+
+
+class GrowthAssessment(models.Model):
+    """Versioned engine output tied to the exact measurement and child inputs."""
+    measurement = models.ForeignKey(Measurement, on_delete=models.PROTECT, related_name="assessments")
+    measurement_version = models.PositiveIntegerField()
+    measurement_date = models.DateField()
+    child_date_of_birth = models.DateField()
+    child_sex = models.CharField(max_length=1, choices=Child.Sex.choices)
+    engine_version = models.CharField(max_length=64)
+    reference_version = models.CharField(max_length=64)
+    result = models.JSONField()
+    assessed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["measurement", "measurement_version"], name="unique_measurement_assessment_version")]

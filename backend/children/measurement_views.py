@@ -12,6 +12,8 @@ from centres.models import Centre
 from .measurement_serializers import MeasurementInputSerializer, MeasurementOutputSerializer, MeasurementPageSerializer, MeasurementUpdateSerializer
 from .measurement_services import delete_measurement, edit_measurement, record_measurement
 from .models import Child, Measurement
+from .models import GrowthAssessment
+from .assessment_history import AssessmentHistoryPageSerializer, AssessmentHistorySerializer, TrendSerializer, descriptive_trend
 from .views import ChildPermission
 
 
@@ -82,3 +84,25 @@ class GrowthHistoryView(MeasurementListView):
     @extend_schema(operation_id="growth_history_list", responses=MeasurementPageSerializer)
     def get(self, request, child_id):
         return super().get(request, child_id)
+
+
+class AssessmentHistoryView(APIView):
+    permission_classes = [ChildPermission]
+    serializer_class = AssessmentHistorySerializer
+
+    @extend_schema(operation_id="assessment_history_list", responses=AssessmentHistoryPageSerializer)
+    def get(self, request, child_id):
+        child = scoped_child(request, child_id)
+        rows = GrowthAssessment.objects.filter(measurement__child=child, measurement__deleted_at__isnull=True).select_related("measurement__child").order_by("-measurement_date", "-measurement_version", "-id")
+        paginator = MeasurementPagination()
+        return paginator.get_paginated_response(AssessmentHistorySerializer(paginator.paginate_queryset(rows, request), many=True).data)
+
+
+class GrowthTrendView(APIView):
+    permission_classes = [ChildPermission]
+    serializer_class = TrendSerializer
+
+    @extend_schema(operation_id="growth_trend_retrieve", responses=TrendSerializer)
+    def get(self, request, child_id):
+        child = scoped_child(request, child_id)
+        return Response(TrendSerializer(descriptive_trend(child)).data)
