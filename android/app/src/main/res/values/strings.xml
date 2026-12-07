@@ -202,7 +202,7 @@
     <string name="week6_chart_bounds">Horizontal range: %1$s–%2$s · vertical range: %3$s–%4$s</string>
     <string name="week6_legend">Reference lines: −3, −2, median, +2, +3 SD. Green points: recorded measurements.</string>
     <string name="week6_measurement_table">Measurement details</string>
-    <string name="week6_no_points">No matching assessed measurements are available.</string>
+    <string name="week6_no_points">No assessed measurements match this reference file. Older assessments may lack file checksums.</string>
     <string name="week6_point_row">%1$s · %2$s %3$s</string>
     <string name="week6_refresh_growth">Refresh growth data</string>
     <string name="week6_point_details">Measurement details</string>

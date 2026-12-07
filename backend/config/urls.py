@@ -8,6 +8,7 @@ from centres.views import AssignmentViewSet, CentreViewSet
 from children.views import ChildViewSet
 from children.measurement_views import AssessmentHistoryView, GrowthHistoryView, GrowthTrendView, MeasurementDetailView, MeasurementListView
 from children.growth_views import ReferenceCurvesView
+from children.recommendation_views import RecommendationView
 
 router = DefaultRouter()
 router.register("centres", CentreViewSet, basename="centre")
@@ -29,5 +30,6 @@ urlpatterns = [
     path("api/v1/children/<uuid:child_id>/growth-history/", GrowthHistoryView.as_view(), name="growth-history"),
     path("api/v1/children/<uuid:child_id>/assessment-history/", AssessmentHistoryView.as_view(), name="assessment-history"),
     path("api/v1/children/<uuid:child_id>/growth-trend/", GrowthTrendView.as_view(), name="growth-trend"),
+    path("api/v1/children/<uuid:child_id>/recommendations/", RecommendationView.as_view(), name="child-recommendations"),
 ]
 urlpatterns += [path("api/v1/", include(router.urls))]
