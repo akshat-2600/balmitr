@@ -72,3 +72,16 @@ data class MeasurementEntity(
     val syncStatus: String,
     val serverVersion: Int?,
 )
+
+@Entity(tableName = "growth_assessments", foreignKeys = [ForeignKey(entity = ChildEntity::class,
+    parentColumns = ["clientUuid"], childColumns = ["childClientUuid"], onDelete = ForeignKey.RESTRICT)],
+    indices = [Index("childClientUuid")])
+data class GrowthAssessmentEntity(@PrimaryKey val assessmentId: Long, val childClientUuid: String,
+    val measurementServerId: String, val measurementVersion: Int, val childDateOfBirth: String, val childSex: String,
+    val measurementDate: String, val engineVersion: String, val referenceVersion: String, val assessedAt: String,
+    val reviewStatus: String, val resultJson: String, val fetchedAt: Long)
+
+@Entity(tableName = "growth_curves", primaryKeys = ["source", "indicator", "sex"])
+data class GrowthCurveEntity(val source: String, val indicator: String, val sex: String,
+    val referenceVersion: String, val engineVersion: String, val tableSha256: String,
+    val reviewStatus: String, val xUnit: String, val yUnit: String, val pointsJson: String, val fetchedAt: Long)

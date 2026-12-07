@@ -21,6 +21,7 @@ import org.balmitr.app.data.CentreAccess
 import org.balmitr.app.data.ChildScope
 import org.balmitr.app.data.MeasurementDraft
 import org.balmitr.app.data.validMeasurementDraft
+import org.balmitr.app.data.growthWarnings
 import org.balmitr.app.data.local.ChildEntity
 import org.balmitr.app.ui.components.BalMitrButton
 import java.util.Calendar
@@ -86,6 +87,14 @@ fun MeasurementScreen(scope: ChildScope, centre: CentreAccess, child: ChildEntit
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(oedema == "yes", { oedema = "yes" }, label = { Text(stringResource(R.string.week5_yes)) })
                     FilterChip(oedema == "no", { oedema = "no" }, label = { Text(stringResource(R.string.week5_no)) })
+                }
+                val previewDraft = MeasurementDraft(date, weight, height, position, oedema == "yes", muac.trim().ifBlank { null })
+                growthWarnings(previewDraft, child.dateOfBirth, state.items).forEach { warning ->
+                    Text(stringResource(when (warning) {
+                        "same_day_measurement" -> R.string.week6_same_day_warning
+                        "position_differs_from_age_guidance" -> R.string.week6_method_warning
+                        else -> R.string.week6_height_warning
+                    }), color = MaterialTheme.colorScheme.tertiary)
                 }
                 if (requiredError) Text(stringResource(R.string.week5_required), color = MaterialTheme.colorScheme.error)
                 BalMitrButton(stringResource(R.string.week5_save), enabled = !state.busy, onClick = {

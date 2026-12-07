@@ -185,4 +185,7 @@
     <string name="week5_tab_visits">Visits</string>
     <string name="week5_tab_diet">Diet</string>
     <string name="week5_tab_unavailable">This section is not available yet.</string>
+    <string name="week6_same_day_warning">A measurement for this date already exists; the server requires you to review it.</string>
+    <string name="week6_method_warning">The chosen method differs from age guidance. Record the method actually used.</string>
+    <string name="week6_height_warning">Length or height is lower than the previous measurement using the same method; review the measurement.</string>
 </resources>
