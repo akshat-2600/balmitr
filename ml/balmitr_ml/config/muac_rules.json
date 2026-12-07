@@ -1,0 +1,9 @@
+{
+  "version": "who-muac-6-59m-2023-provisional-1",
+  "review_status": "clinical_review_pending",
+  "source": "https://iris.who.int/bitstream/handle/10665/376075/9789240082830-eng.pdf#page=31",
+  "min_age_months": 6,
+  "max_age_months_exclusive": 60,
+  "severe_below_mm": 115,
+  "moderate_below_mm": 125
+}

@@ -109,3 +109,13 @@ def test_history_item_from_assessment(run):
     later = history_item_from_assessment(run(weight_kg=7.5, measurement_date="2026-02-01"), "2026-02-01")
     r = trend([item, later], RULES)
     assert r["ok"] and r["status_change"]["waz"] == "worsened"
+
+
+@pytest.mark.parametrize("field", ["weight_kg", "length_height_cm", "waz", "haz", "whz"])
+@pytest.mark.parametrize("value", [float("inf"), float("-inf"), float("nan"), 10**400])
+def test_nonfinite_or_unrepresentable_values_return_error(field, value):
+    row = v("2026-01-01", 9.0)
+    row[field] = value
+    result = trend([row], RULES)
+    assert result["ok"] is False
+    assert any(error["field"] == field and error["code"] == "INVALID_VALUE" for error in result["errors"])
