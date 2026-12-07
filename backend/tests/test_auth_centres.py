@@ -52,6 +52,22 @@ class AuthAndCentreTests(TestCase):
         self.assertEqual(self.client.patch(reverse("centre-detail", args=[self.centre.pk]), {"name": "No"}, format="json").status_code, 403)
         self.assertEqual(self.client.get(reverse("centre-assignment-list")).status_code, 403)
 
+    def test_supervisor_can_read_only_assigned_centres(self):
+        supervisor = get_user_model().objects.create_user(
+            username="supervisor", password="test-password", role="supervisor"
+        )
+        CentreAssignment.objects.create(user=supervisor, centre=self.centre)
+        self.client.force_authenticate(supervisor)
+
+        response = self.client.get(reverse("centre-list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([item["id"] for item in response.data], [str(self.centre.pk)])
+        self.assertEqual(self.client.get(reverse("centre-detail", args=[self.other_centre.pk])).status_code, 404)
+        self.assertEqual(self.client.patch(
+            reverse("centre-detail", args=[self.centre.pk]), {"name": "No"}, format="json"
+        ).status_code, 403)
+        self.assertEqual(self.client.get(reverse("centre-assignment-list")).status_code, 403)
+
     def test_admin_is_limited_to_assigned_centres(self):
         self.client.force_authenticate(self.admin)
         self.assertEqual(self.client.get(reverse("centre-detail", args=[self.other_centre.pk])).status_code, 404)
