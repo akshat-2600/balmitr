@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "accounts",
     "centres",
     "children",
+    "foods",
 ]
 MIDDLEWARE = [
     "config.middleware.RequestIdMiddleware",
