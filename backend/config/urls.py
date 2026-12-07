@@ -6,6 +6,7 @@ from rest_framework.routers import DefaultRouter
 from accounts.views import CurrentUserView, FirebaseExchangeView, LoginView, LogoutView, RefreshView
 from centres.views import AssignmentViewSet, CentreViewSet
 from children.views import ChildViewSet
+from children.measurement_views import GrowthHistoryView, MeasurementDetailView, MeasurementListView
 
 router = DefaultRouter()
 router.register("centres", CentreViewSet, basename="centre")
@@ -21,5 +22,8 @@ urlpatterns = [
     path("api/v1/auth/logout/", LogoutView.as_view(), name="logout"),
     path("api/v1/auth/firebase/", FirebaseExchangeView.as_view(), name="firebase-exchange"),
     path("api/v1/users/me/", CurrentUserView.as_view(), name="current-user"),
+    path("api/v1/children/<uuid:child_id>/measurements/", MeasurementListView.as_view(), name="measurement-list"),
+    path("api/v1/children/<uuid:child_id>/measurements/<uuid:measurement_id>/", MeasurementDetailView.as_view(), name="measurement-detail"),
+    path("api/v1/children/<uuid:child_id>/growth-history/", GrowthHistoryView.as_view(), name="growth-history"),
 ]
 urlpatterns += [path("api/v1/", include(router.urls))]
