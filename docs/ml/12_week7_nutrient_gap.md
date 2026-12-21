@@ -1,0 +1,11 @@
+# Week 7 nutrient-gap research prototype
+
+NIN's 4 December 2026 response supplied by the user does not authorize IFCT data for product use or storage. No IFCT nutrient values or ICMR-NIN targets are bundled by this change.
+
+[USDA FoodData Central](https://fdc.nal.usda.gov/) states its data are public domain under CC0 and requests attribution. Its [download page](https://fdc.nal.usda.gov/download-datasets/) provides versioned source files. This is a possible input source, not proof that a USDA item matches a local Indian food or preparation. No mappings or USDA records have been selected or validated here. Preserve the source release, FDC ID, preparation, nutrient units, retrieval date, and the specific local-food mapping before any future use. Missing values must remain unknown, not zero.
+
+ICMR-NIN's [official RDA report page](https://nin.res.in/RDA_Full_Report_2024.html) identifies the 2020 Indian nutrient requirements; rights, exact age bands, units and suitability for this product have not been established. No targets are copied into this project.
+
+`balmitr_ml.nutrient_gap` provides an isolated, experimental numerical simulation: select an explicit half-open age band, calculate gaps from explicitly supplied nutrient targets and intake, and rank explicitly sized food portions by capped fractional coverage. The keys use the existing `*_100g` nutrient identifiers; targets and intake must use the corresponding nutrient unit per day, while each candidate is per 100 g. Inputs must provide provenance, complete intake, portions and all target nutrient values. Missing candidate nutrients exclude the item. Tests use invented values solely to check software behavior.
+
+This numerical module is not wired into the child API, existing food recommender, or app. It does not establish allergy safety, validate a food mapping, determine appropriate portions, account for breastfeeding or clinical needs, or establish dietary adequacy. The existing prototype stays provisional and the backend remains unavailable. A qualified reviewer and reliable source/consent contracts are still required before real-child use; these cannot be replaced by a software flag. The user reported the earlier food tests passed; the new simulation tests have not been run.
