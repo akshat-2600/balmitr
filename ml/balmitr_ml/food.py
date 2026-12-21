@@ -7,6 +7,7 @@ domain expert signs them off. Nutrient numbers are not used yet (see foods.py).
 """
 import json
 from functools import lru_cache
+from math import isfinite
 from pathlib import Path
 
 from .foods import DIETS, PRICE_BANDS, SEASONS, load_foods
@@ -36,19 +37,39 @@ def _error(field, code, message):
     return {"field": field, "code": code, "message": message}
 
 
+def _finite_number(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return isfinite(value)
+    except OverflowError:
+        return False
+
+
 def _validate(child):
+    if not isinstance(child, dict):
+        return [_error("child", "INVALID_VALUE", "child must be an object")]
     errors = []
     age = child.get("age_months")
     if age is None:
         errors.append(_error("age_months", "MISSING_FIELD", "age_months is required"))
-    elif isinstance(age, bool) or not isinstance(age, (int, float)) or age != age or age < 0:
+    elif not _finite_number(age) or age < 0:
         errors.append(_error("age_months", "INVALID_VALUE", "age_months must be a number, 0 or more"))
-    if child.get("diet", "veg") not in DIETS:
+    diet = child.get("diet", "veg")
+    if not isinstance(diet, str) or diet not in DIETS:
         errors.append(_error("diet", "INVALID_VALUE", f"diet must be one of {sorted(DIETS)}"))
-    if child.get("season") is not None and child["season"] not in SEASONS:
+    if child.get("season") is not None and (not isinstance(child["season"], str) or child["season"] not in SEASONS):
         errors.append(_error("season", "INVALID_VALUE", f"season must be one of {sorted(SEASONS)}"))
-    if child.get("max_price_band") is not None and child["max_price_band"] not in PRICE_BANDS:
+    if child.get("max_price_band") is not None and (not isinstance(child["max_price_band"], str) or child["max_price_band"] not in PRICE_BANDS):
         errors.append(_error("max_price_band", "INVALID_VALUE", f"max_price_band must be one of {list(PRICE_BANDS)}"))
+    for field in ("exclude_allergens", "exclude_food_ids"):
+        value = child.get(field)
+        if value is not None and (not isinstance(value, list) or
+                                  any(not isinstance(item, str) or not item.strip() for item in value)):
+            errors.append(_error(field, "INVALID_VALUE", f"{field} must be a list of non-empty strings"))
+    for field in ("waz_status", "haz_status", "whz_status", "overall"):
+        if child.get(field) is not None and not isinstance(child[field], str):
+            errors.append(_error(field, "INVALID_VALUE", f"{field} must be a string or null"))
     return errors
 
 
@@ -92,6 +113,12 @@ def suggest_foods(child, foods=None, rules=None, top_n=3, rotate=0, reviewed_onl
     reviewed_only: use only foods the domain expert has approved.
     """
     errors = _validate(child)
+    if isinstance(top_n, bool) or not isinstance(top_n, int) or not 1 <= top_n <= 100:
+        errors.append(_error("top_n", "INVALID_VALUE", "top_n must be an integer between 1 and 100"))
+    if isinstance(rotate, bool) or not isinstance(rotate, int) or rotate < 0:
+        errors.append(_error("rotate", "INVALID_VALUE", "rotate must be a non-negative integer"))
+    if not isinstance(reviewed_only, bool):
+        errors.append(_error("reviewed_only", "INVALID_VALUE", "reviewed_only must be a boolean"))
     if errors:
         return {"ok": False, "errors": errors}
     rules = rules or load_food_rules()

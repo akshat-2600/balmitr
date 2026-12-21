@@ -139,6 +139,28 @@ def test_input_errors(child, code):
     assert r["ok"] is False and r["errors"][0]["code"] == code
 
 
+@pytest.mark.parametrize("child", [
+    None, [], {"age_months": float("inf")}, {"age_months": float("nan")}, {"age_months": 10 ** 1000},
+    {"age_months": 12, "diet": []}, {"age_months": 12, "season": {}},
+    {"age_months": 12, "exclude_allergens": "milk"},
+    {"age_months": 12, "exclude_allergens": [None]},
+    {"age_months": 12, "exclude_food_ids": [""]},
+    {"age_months": 12, "waz_status": []},
+])
+def test_malformed_inputs_return_validation_errors(child):
+    result = suggest_foods(child, foods=FOODS)
+    assert result["ok"] is False and result["errors"]
+
+
+@pytest.mark.parametrize("options", [
+    {"top_n": 0}, {"top_n": True}, {"top_n": 101}, {"top_n": 1.5},
+    {"rotate": -1}, {"rotate": 0.5}, {"rotate": True}, {"reviewed_only": "false"},
+])
+def test_invalid_ranking_options_return_validation_errors(options):
+    result = suggest_foods({"age_months": 18}, foods=FOODS, **options)
+    assert result["ok"] is False and result["errors"]
+
+
 def test_child_from_assessment_and_starter_list(run):
     """run is the assess_growth fixture from conftest.py (fake WHO tables)."""
     result = run(weight_kg=7.5)        # low weight for the fake tables

@@ -1,11 +1,12 @@
 """Loads and checks the food list (reference_data/foods/foods_starter.csv).
 
 The list has food names, groups, age limits, allergens and simple tags. It has NO nutrient
-numbers until they are copied from IFCT 2017 with NIN's written permission. If a nutrient
+numbers. NIN has not authorized IFCT use for this product. If a nutrient
 number is filled in, nutrient_source must say where it came from.
 All rows start with reviewed=false until the domain expert approves them.
 """
 import csv
+from math import isfinite
 from pathlib import Path
 
 FOODS_PATH = Path(__file__).parent / "reference_data" / "foods" / "foods_starter.csv"
@@ -65,6 +66,8 @@ def load_foods(path=None):
                 if val:
                     try:
                         nutrients[col] = float(val)
+                        if not isfinite(nutrients[col]) or nutrients[col] < 0:
+                            raise ValueError
                     except ValueError:
                         raise bad(f"{col} must be a number")
             if nutrients and not (r["nutrient_source"] or "").strip():
