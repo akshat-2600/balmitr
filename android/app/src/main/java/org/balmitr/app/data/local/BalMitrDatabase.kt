@@ -161,10 +161,19 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
     }
 }
 
-@Database(entities = [UserEntity::class, CentreEntity::class, ChildEntity::class, GuardianEntity::class, GuardianChildEntity::class, MeasurementEntity::class, GrowthAssessmentEntity::class, GrowthCurveEntity::class], version = 5, exportSchema = false)
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `food_catalogue` (`id` TEXT NOT NULL, `version` TEXT NOT NULL, `fetchedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `food_items` (`foodId` TEXT NOT NULL, `catalogueVersion` TEXT NOT NULL, `nameEn` TEXT NOT NULL, `nameHi` TEXT NOT NULL, `groupName` TEXT NOT NULL, `diet` TEXT NOT NULL, `minAgeMonths` INTEGER NOT NULL, `seasonsJson` TEXT NOT NULL, `regionsJson` TEXT NOT NULL, `priceBand` TEXT NOT NULL, `tagsJson` TEXT NOT NULL, `allergensJson` TEXT NOT NULL, `formNote` TEXT NOT NULL, `reviewed` INTEGER NOT NULL, PRIMARY KEY(`foodId`))")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `food_nutrients` (`foodId` TEXT NOT NULL, `nutrient` TEXT NOT NULL, `amountPer100g` TEXT NOT NULL, `unit` TEXT NOT NULL, `source` TEXT NOT NULL, PRIMARY KEY(`foodId`, `nutrient`), FOREIGN KEY(`foodId`) REFERENCES `food_items`(`foodId`) ON UPDATE NO ACTION ON DELETE CASCADE)")
+    }
+}
+
+@Database(entities = [UserEntity::class, CentreEntity::class, ChildEntity::class, GuardianEntity::class, GuardianChildEntity::class, MeasurementEntity::class, GrowthAssessmentEntity::class, GrowthCurveEntity::class, FoodCatalogueEntity::class, FoodItemEntity::class, FoodNutrientEntity::class], version = 6, exportSchema = false)
 abstract class BalMitrDatabase : RoomDatabase() {
     abstract fun childDao(): ChildDao
     abstract fun centreDao(): CentreDao
     abstract fun measurementDao(): MeasurementDao
     abstract fun growthDao(): GrowthDao
+    abstract fun foodDao(): FoodDao
 }
