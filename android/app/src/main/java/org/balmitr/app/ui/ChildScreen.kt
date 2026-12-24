@@ -70,8 +70,13 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
     val selectedChild = state.children.firstOrNull { it.clientUuid == selectedChildId }
     val selectedScope = state.scope
     val selectedCentre = state.centre
+    var showFoods by rememberSaveable { mutableStateOf(false) }
+    if (showFoods && selectedScope != null && selectedCentre != null) {
+        FoodCatalogueScreen(model, state) { showFoods = false }
+        return
+    }
     if (selectedChildId != null && selectedChild != null && selectedScope != null && selectedCentre != null && selectedChild.centreServerId == selectedCentre.id) {
-        MeasurementScreen(selectedScope, selectedCentre, selectedChild, onBack = { selectedChildId = null })
+        MeasurementScreen(selectedScope, selectedCentre, selectedChild, model, onBack = { selectedChildId = null })
         return
     }
     fun clearDraft() { name = ""; birth = ""; sex = ""; guardian = ""; locality = ""; notice = ""; consent = false; registrationStep = 1; validationError = null }
@@ -128,6 +133,11 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
             }
             if (!registration && state.scope != null && tab == "home") {
                 Text(state.centre?.name ?: stringResource(R.string.design_no_centre_selected), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (selectedCentre != null) {
+                    TextButton(enabled = !state.busy, onClick = { showFoods = true }) {
+                        Text(stringResource(R.string.food_catalogue_title))
+                    }
+                }
                 if (state.scope?.role == "supervisor") BalMitrMetricCard(stringResource(R.string.design_assigned_centres), state.scope?.centres?.size?.toString() ?: "—", stringResource(R.string.design_centre_note), showAction = false) { tab = "children" }
                 else BalMitrMetricCard(stringResource(R.string.design_registered_children), state.children.size.toString(), stringResource(R.string.design_cached_records)) { tab = "children" }
                 if (state.scope?.role == "supervisor") {

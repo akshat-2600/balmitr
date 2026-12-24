@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.balmitr.app.data.CentreAccess
+import org.balmitr.app.data.CachedFoods
+import org.balmitr.app.data.local.FoodNutrientEntity
 import org.balmitr.app.data.CentreAccessRevokedException
 import org.balmitr.app.data.ChildDraft
 import org.balmitr.app.data.ChildRepository
@@ -23,7 +25,8 @@ import org.balmitr.app.data.network.SessionManager
 
 data class ChildScreenState(val scope: ChildScope? = null, val centre: CentreAccess? = null,
                             val children: List<ChildEntity> = emptyList(), val message: String = "",
-                            val busy: Boolean = false, val foodCacheStatus: String = "not_loaded")
+                            val busy: Boolean = false, val foodCacheStatus: String = "not_loaded",
+                            val catalogue: CachedFoods? = null)
 
 class ChildViewModel(application: Application) : AndroidViewModel(application) {
     private val session = SessionManager.get(application)
@@ -108,20 +111,76 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun loadFoodCatalogue(scope: ChildScope, centre: CentreAccess) {
+    fun refreshFoods() {
+        val current = mutable.value
+        if (current.busy || current.foodCacheStatus == "loading") return
+        loadFoodCatalogue(current.scope ?: return, current.centre ?: return, refresh = true)
+    }
+
+    internal suspend fun foodDetails(id: String, version: String): List<FoodNutrientEntity> {
+        val current = mutable.value
+        val scope = requireNotNull(current.scope)
+        val centre = requireNotNull(current.centre)
+        val catalogue = requireNotNull(current.catalogue)
+        require(catalogue.version == version && catalogue.items.any { it.foodId == id && it.reviewed })
+        val rows = withContext(Dispatchers.IO) { foodRepository.nutrients(scope, centre, id) }
+        check(mutable.value.catalogue === current.catalogue && session.isCurrent(scope.session))
+        return rows
+    }
+
+    internal suspend fun guidance(child: ChildEntity): Guidance {
+        val current = mutable.value
+        val scope = current.scope ?: return Guidance.DENIED
+        val centre = current.centre ?: return Guidance.DENIED
+        if (child !in current.children || !canRequestMeal(child, centre.id)) return Guidance.DENIED
+        return try {
+            val code = withContext(Dispatchers.IO) { foodRepository.guidanceStatus(scope, centre, child) }
+            if (!session.isCurrent(scope.session) || code == 401) {
+                revokeFoodAccess(scope, centre)
+                Guidance.DENIED
+            } else if (mutable.value.centre != centre) Guidance.DENIED else guidanceFor(code)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: CentreAccessRevokedException) {
+            revokeFoodAccess(scope, centre)
+            Guidance.DENIED
+        } catch (_: Exception) {
+            if (session.isCurrent(scope.session)) Guidance.FAILED else Guidance.DENIED
+        }
+    }
+
+    private fun revokeFoodAccess(scope: ChildScope, centre: CentreAccess) {
+        if (mutable.value.scope == scope && mutable.value.centre == centre) {
+            clearSensitiveState()
+            mutable.value = ChildScreenState(message = getApplication<Application>().getString(
+                org.balmitr.app.R.string.food_access_changed))
+        }
+    }
+
+    private fun loadFoodCatalogue(scope: ChildScope, centre: CentreAccess, refresh: Boolean = false) {
         foodJob?.cancel()
         mutable.value = mutable.value.copy(foodCacheStatus = "loading")
         foodJob = viewModelScope.launch {
-            val status = try {
-                withContext(Dispatchers.IO) { foodRepository.loadOrRefresh(scope, centre) }
-                "available"
+            val snapshot = try {
+                withContext(Dispatchers.IO) {
+                    if (refresh) foodRepository.refresh(scope, centre)
+                    foodRepository.loadOrRefresh(scope, centre)
+                }
             } catch (error: CancellationException) {
                 throw error
+            } catch (_: CentreAccessRevokedException) {
+                revokeFoodAccess(scope, centre)
+                return@launch
             } catch (_: Exception) {
-                "unavailable"
+                null
             }
             if (session.isCurrent(scope.session) && mutable.value.scope == scope && mutable.value.centre == centre) {
-                mutable.value = mutable.value.copy(foodCacheStatus = status)
+                mutable.value = mutable.value.copy(
+                    foodCacheStatus = if (snapshot == null) "unavailable" else "available",
+                    catalogue = snapshot ?: mutable.value.catalogue
+                )
+            } else if (!session.isCurrent(scope.session)) {
+                revokeFoodAccess(scope, centre)
             }
         }
     }
