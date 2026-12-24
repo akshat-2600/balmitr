@@ -32,6 +32,8 @@ def test_loader_reads_a_good_row(tmp_path):
     ("rice,Rice,x,cereal_millet,veg,6,all,low,,,,,,,,,,maybe", "reviewed"),
     ("rice,Rice,x,cereal_millet,veg,6,all,low,,,,350,,,,,,false", "nutrient_source"),
     ("rice,Rice,x,cereal_millet,veg,6,all,low,,,,abc,,,,,src,false", "energy_kcal_100g"),
+    ("rice,Rice,x,cereal_millet,veg,6,all,low,,,,NaN,,,,,src,false", "energy_kcal_100g"),
+    ("rice,Rice,x,cereal_millet,veg,6,all,low,,,,-1,,,,,src,false", "energy_kcal_100g"),
 ])
 def test_loader_rejects_bad_rows(tmp_path, row, fragment):
     with pytest.raises(ValueError) as e:
@@ -66,6 +68,12 @@ def test_starter_list_never_has_numbers_without_a_source():
         if f["nutrients"]:
             assert f["nutrient_source"], f["food_id"]
         assert set(f["nutrients"] or {}) <= set(NUTRIENT_COLS)
+
+
+def test_starter_list_contains_no_nutrient_values_and_is_unreviewed():
+    foods = load_foods()
+    assert all(f["nutrients"] is None and not f["nutrient_source"] for f in foods)
+    assert all(f["reviewed"] is False for f in foods)
 
 
 @pytest.mark.parametrize("age,diet", [(7, "veg"), (12, "veg"), (30, "veg"), (30, "egg"), (60, "nonveg")])

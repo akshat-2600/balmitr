@@ -15,6 +15,7 @@ import org.balmitr.app.data.CentreAccessRevokedException
 import org.balmitr.app.data.ChildDraft
 import org.balmitr.app.data.ChildRepository
 import org.balmitr.app.data.ChildScope
+import org.balmitr.app.data.FoodRepository
 import org.balmitr.app.data.local.AccountDatabaseFactory
 import org.balmitr.app.data.local.ChildEntity
 import org.balmitr.app.data.network.NetworkModule
@@ -22,19 +23,24 @@ import org.balmitr.app.data.network.SessionManager
 
 data class ChildScreenState(val scope: ChildScope? = null, val centre: CentreAccess? = null,
                             val children: List<ChildEntity> = emptyList(), val message: String = "",
-                            val busy: Boolean = false)
+                            val busy: Boolean = false, val foodCacheStatus: String = "not_loaded")
 
 class ChildViewModel(application: Application) : AndroidViewModel(application) {
     private val session = SessionManager.get(application)
     private val api = NetworkModule.childApi(NetworkModule.retrofit(NetworkModule.client(application)))
-    private val repository = ChildRepository(api, session, AccountDatabaseFactory(application))
+    private val databases = AccountDatabaseFactory(application)
+    private val repository = ChildRepository(api, session, databases)
+    private val foodRepository = FoodRepository(api, repository, databases)
     private val mutable = MutableStateFlow(ChildScreenState())
     private var activeJob: Job? = null
+    private var foodJob: Job? = null
     val state = mutable.asStateFlow()
 
     fun clearSensitiveState() {
         activeJob?.cancel()
         activeJob = null
+        foodJob?.cancel()
+        foodJob = null
         mutable.value = ChildScreenState()
     }
 
@@ -87,6 +93,7 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
                     mutable.value = ChildScreenState(message = "Session expired or changed. Sign in again.")
                 } else {
                     mutable.value = next.copy(busy = false)
+                    if (next.scope != null && next.centre != null) loadFoodCatalogue(next.scope, next.centre)
                 }
             } catch (error: CancellationException) {
                 throw error
@@ -97,6 +104,24 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
                 mutable.value = if (scope != null && !session.isCurrent(scope.session)) {
                     ChildScreenState(message = "Session expired or changed. Sign in again.")
                 } else mutable.value.copy(busy = false, message = "Action failed. Check sign-in, centre access, dates and connectivity.")
+            }
+        }
+    }
+
+    private fun loadFoodCatalogue(scope: ChildScope, centre: CentreAccess) {
+        foodJob?.cancel()
+        mutable.value = mutable.value.copy(foodCacheStatus = "loading")
+        foodJob = viewModelScope.launch {
+            val status = try {
+                withContext(Dispatchers.IO) { foodRepository.loadOrRefresh(scope, centre) }
+                "available"
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                "unavailable"
+            }
+            if (session.isCurrent(scope.session) && mutable.value.scope == scope && mutable.value.centre == centre) {
+                mutable.value = mutable.value.copy(foodCacheStatus = status)
             }
         }
     }

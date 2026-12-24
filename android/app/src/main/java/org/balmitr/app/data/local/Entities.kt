@@ -85,3 +85,19 @@ data class GrowthAssessmentEntity(@PrimaryKey val assessmentId: Long, val childC
 data class GrowthCurveEntity(val source: String, val indicator: String, val sex: String,
     val referenceVersion: String, val engineVersion: String, val tableSha256: String,
     val reviewStatus: String, val xUnit: String, val yUnit: String, val pointsJson: String, val fetchedAt: Long)
+
+@Entity(tableName = "food_catalogue")
+data class FoodCatalogueEntity(@PrimaryKey val id: String = "current", val version: String, val fetchedAt: Long)
+
+@Entity(tableName = "food_items")
+data class FoodItemEntity(@PrimaryKey val foodId: String, val catalogueVersion: String,
+    val nameEn: String, val nameHi: String, val groupName: String, val diet: String,
+    val minAgeMonths: Int, val seasonsJson: String, val regionsJson: String,
+    val priceBand: String, val tagsJson: String, val allergensJson: String,
+    val formNote: String, val reviewed: Boolean)
+
+@Entity(tableName = "food_nutrients", primaryKeys = ["foodId", "nutrient"],
+    foreignKeys = [ForeignKey(entity = FoodItemEntity::class, parentColumns = ["foodId"],
+        childColumns = ["foodId"], onDelete = ForeignKey.CASCADE)])
+data class FoodNutrientEntity(val foodId: String, val nutrient: String, val amountPer100g: String,
+    val unit: String, val source: String)
