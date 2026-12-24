@@ -30,7 +30,7 @@ internal fun measurementInputReady(draft: MeasurementDraft, birth: String, oedem
     oedemaChoice in setOf("yes", "no") && validMeasurementDraft(draft, birth)
 
 @Composable
-fun MeasurementScreen(scope: ChildScope, centre: CentreAccess, child: ChildEntity, onBack: () -> Unit,
+fun MeasurementScreen(scope: ChildScope, centre: CentreAccess, child: ChildEntity, childModel: ChildViewModel, onBack: () -> Unit,
                       model: MeasurementViewModel = viewModel()) {
     val state by model.state.collectAsState()
     var entering by rememberSaveable(child.clientUuid) { mutableStateOf(false) }
@@ -54,11 +54,25 @@ fun MeasurementScreen(scope: ChildScope, centre: CentreAccess, child: ChildEntit
         } else if (state.message == MeasurementMessage.FAILED) awaitingSave = false
     }
     BackHandler { if (entering) entering = false else onBack() }
+    var nutrition by rememberSaveable(scope.userId, centre.id, child.clientUuid) { mutableStateOf("") }
+    if (nutrition == "foods") {
+        val foodState by childModel.state.collectAsState()
+        FoodCatalogueScreen(childModel, foodState) { nutrition = "" }
+        return
+    }
+    if (nutrition == "suggestions") {
+        MealScreen(childModel, child, centre) { nutrition = "" }
+        return
+    }
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TextButton(onClick = { if (entering) entering = false else onBack() }) { Text(stringResource(R.string.design_back)) }
-            Text(stringResource(if (entering) R.string.week5_record else R.string.week5_profile), style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(when {
+                entering -> R.string.week5_record
+                profileTab == "diet" -> R.string.week5_tab_diet
+                else -> R.string.week5_profile
+            }), style = MaterialTheme.typography.headlineMedium)
             Text(child.name, style = MaterialTheme.typography.titleMedium)
             Text(centre.name, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (state.busy) CircularProgressIndicator(Modifier.size(24.dp))
@@ -115,6 +129,8 @@ fun MeasurementScreen(scope: ChildScope, centre: CentreAccess, child: ChildEntit
                 }
                 if (profileTab == "growth") {
                     GrowthPanel(scope, centre, child)
+                } else if (profileTab == "diet") {
+                    DietPanel(child, centre.id, { nutrition = "suggestions" }, { nutrition = "foods" })
                 } else if (profileTab == "overview") {
                 Text(stringResource(R.string.week5_latest), style = MaterialTheme.typography.titleMedium)
                 if (state.items.isEmpty()) Text(stringResource(R.string.week5_empty))
