@@ -33,7 +33,7 @@ interface FoodDao {
     @Transaction
     suspend fun replaceCatalogue(metadata: FoodCatalogueEntity, foods: List<FoodItemEntity>, nutrients: List<FoodNutrientEntity>) {
         require(metadata.id == "current" && metadata.version.isNotBlank() && metadata.fetchedAt > 0)
-        require(foods.isNotEmpty() && foods.all { it.foodId.isNotBlank() && it.catalogueVersion == metadata.version })
+        require(foods.all { it.foodId.isNotBlank() && it.catalogueVersion == metadata.version })
         val ids = foods.map { it.foodId }.toSet()
         require(ids.size == foods.size)
         require(nutrients.all { it.foodId in ids && it.nutrient.isNotBlank() && it.unit.isNotBlank() &&

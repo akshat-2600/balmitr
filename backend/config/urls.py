@@ -9,6 +9,7 @@ from children.views import ChildViewSet
 from children.measurement_views import AssessmentHistoryView, GrowthHistoryView, GrowthTrendView, MeasurementDetailView, MeasurementListView
 from children.growth_views import ReferenceCurvesView
 from children.recommendation_views import RecommendationView
+from foods.views import FoodCatalogueView
 
 router = DefaultRouter()
 router.register("centres", CentreViewSet, basename="centre")
@@ -25,6 +26,7 @@ urlpatterns = [
     path("api/v1/auth/firebase/", FirebaseExchangeView.as_view(), name="firebase-exchange"),
     path("api/v1/users/me/", CurrentUserView.as_view(), name="current-user"),
     path("api/v1/growth/reference-curves/", ReferenceCurvesView.as_view(), name="growth-reference-curves"),
+    path("api/v1/foods/catalogue/", FoodCatalogueView.as_view(), name="food-catalogue"),
     path("api/v1/children/<uuid:child_id>/measurements/", MeasurementListView.as_view(), name="measurement-list"),
     path("api/v1/children/<uuid:child_id>/measurements/<uuid:measurement_id>/", MeasurementDetailView.as_view(), name="measurement-detail"),
     path("api/v1/children/<uuid:child_id>/growth-history/", GrowthHistoryView.as_view(), name="growth-history"),

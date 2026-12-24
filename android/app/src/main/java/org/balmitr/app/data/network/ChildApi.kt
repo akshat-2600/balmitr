@@ -13,6 +13,8 @@ import retrofit2.http.Tag
 
 /** Raw responses require validation; these calls do not grant offline access. */
 interface ChildApi {
+    @GET("foods/catalogue/")
+    suspend fun foodCatalogue(@Tag session: SessionSnapshot? = null): Response<ResponseBody>
     @GET("children/{id}/assessment-history/")
     suspend fun assessments(@Path("id") id: String, @Query("page") page: Int = 1,
                             @Tag session: SessionSnapshot? = null): Response<ResponseBody>

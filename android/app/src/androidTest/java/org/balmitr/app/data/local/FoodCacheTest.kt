@@ -54,4 +54,13 @@ class FoodCacheTest {
             assertNull(dao.items("v2").firstOrNull())
         }
     }
+
+    @Test fun emptyReviewedCatalogueClearsPreviousItems() = runBlocking {
+        val dao = db.foodDao()
+        dao.replaceCatalogue(FoodCatalogueEntity(version = "v1", fetchedAt = 1), listOf(food("old")), emptyList())
+        dao.replaceCatalogue(FoodCatalogueEntity(version = "v2", fetchedAt = 2), emptyList(), emptyList())
+        assertEquals("v2", dao.catalogue()?.version)
+        assertEquals(emptyList<FoodItemEntity>(), dao.items("v1"))
+        assertEquals(emptyList<FoodItemEntity>(), dao.items("v2"))
+    }
 }
