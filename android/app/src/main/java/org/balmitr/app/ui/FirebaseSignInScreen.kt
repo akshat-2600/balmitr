@@ -190,6 +190,7 @@ fun FirebaseSignInScreen(onOpenCentres: () -> Unit = {}) {
                     busy = true
                     scope.launch {
                         message = try {
+                            org.balmitr.app.data.CareReminders.disable(context.applicationContext)
                             val revoked = withContext(Dispatchers.IO) { session.signOut() }
                             if (revoked) "Signed out." else "Signed out locally; the server session could not be revoked."
                         } catch (_: Exception) {

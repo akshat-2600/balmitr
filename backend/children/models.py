@@ -150,3 +150,48 @@ class RiskAssessment(models.Model):
     model_version = models.CharField(max_length=64)
     explanation = models.JSONField()
     assessed_at = models.DateTimeField(auto_now=True)
+
+
+class CareRecord(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    child = models.ForeignKey(Child, on_delete=models.PROTECT)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT)
+    version = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        abstract = True
+
+
+class FollowUpTask(CareRecord):
+    due_on = models.DateField(db_index=True)
+    completed_on = models.DateField(null=True, blank=True)
+    reason = models.CharField(max_length=300)
+    source_key = models.CharField(max_length=64, unique=True, null=True, editable=False)
+    rules_version = models.CharField(max_length=64, blank=True)
+    provisional = models.BooleanField(default=False)
+
+
+class HomeVisit(CareRecord):
+    visited_on = models.DateField()
+    observations = models.CharField(max_length=1000)
+    counselling = models.CharField(max_length=1000)
+    notes = models.CharField(max_length=1000, blank=True)
+
+
+class Intervention(CareRecord):
+    occurred_on = models.DateField()
+    description = models.CharField(max_length=1000)
+
+
+class Referral(CareRecord):
+    class Status(models.TextChoices):
+        CREATED = "created"
+        REFERRED = "referred"
+        ATTENDED = "attended"
+        CLOSED = "closed"
+
+    reason = models.CharField(max_length=300)
+    destination = models.CharField(max_length=200)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.CREATED)

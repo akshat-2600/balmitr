@@ -34,9 +34,12 @@ data class ChildScreenState(val scope: ChildScope? = null, val centre: CentreAcc
 
 class ChildViewModel(application: Application) : AndroidViewModel(application) {
     private val session = SessionManager.get(application)
-    private val api = NetworkModule.childApi(NetworkModule.retrofit(NetworkModule.client(application)))
+    private val retrofit = NetworkModule.retrofit(NetworkModule.client(application))
+    private val api = NetworkModule.childApi(retrofit)
     private val databases = AccountDatabaseFactory(application)
     private val repository = ChildRepository(api, session, databases)
+    private val care = org.balmitr.app.data.CareRepository(
+        retrofit.create(org.balmitr.app.data.network.CareApi::class.java), repository, databases)
     private val foodRepository = FoodRepository(api, repository, databases)
     private val risks = RiskRepository(api, repository, databases)
 
@@ -59,6 +62,29 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
     private var activeJob: Job? = null
     private var foodJob: Job? = null
     val state = mutable.asStateFlow()
+
+    internal suspend fun <T> withCare(scope: ChildScope, centre: CentreAccess,
+        action: suspend org.balmitr.app.data.CareRepository.() -> T): T {
+        fun current() = mutable.value.scope == scope && mutable.value.centre == centre &&
+            session.isCurrent(scope.session)
+        try {
+            check(current())
+            val result = withContext(Dispatchers.IO) { care.action() }
+            check(current())
+            return result
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            if (error is CentreAccessRevokedException || !session.isCurrent(scope.session))
+                revokeFoodAccess(scope, centre)
+            throw error
+        }
+    }
+
+    internal suspend fun refreshCareChildren(scope: ChildScope, centre: CentreAccess) {
+        val rows = withCare(scope, centre) { repository.cached(scope, centre) }
+        mutable.value = mutable.value.copy(children = rows)
+    }
 
     fun clearSensitiveState() {
         activeJob?.cancel()

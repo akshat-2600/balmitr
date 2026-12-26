@@ -55,6 +55,10 @@ fun MeasurementScreen(scope: ChildScope, centre: CentreAccess, child: ChildEntit
     }
     BackHandler { if (entering) entering = false else onBack() }
     var nutrition by rememberSaveable(scope.userId, centre.id, child.clientUuid) { mutableStateOf("") }
+    if (profileTab in setOf("followup", "visits") && child.serverId != null && child.consentStatus == "recorded") {
+        CareScreen(childModel, scope, centre, child.serverId, profileTab == "visits") { profileTab = "overview" }
+        return
+    }
     if (nutrition == "risk" && child.serverId != null && child.consentStatus == "recorded") {
         RiskScreen(childModel, scope, centre, child.serverId) { nutrition = "" }
         return
@@ -155,7 +159,8 @@ fun MeasurementScreen(scope: ChildScope, centre: CentreAccess, child: ChildEntit
                 if (canWrite) OutlinedButton(onClick = { model.sync(scope, centre, child.clientUuid) }, enabled = !state.busy && child.serverId != null, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.week5_upload)) }
                 if (child.serverId == null) Text(stringResource(R.string.week5_child_pending))
                 } else {
-                    Text(stringResource(R.string.week5_tab_unavailable))
+                    Text(stringResource(if (child.serverId == null) R.string.week5_child_pending
+                        else R.string.week5_consent_required))
                 }
             }
         }

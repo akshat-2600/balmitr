@@ -4,8 +4,10 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 
 from accounts.views import CurrentUserView, FirebaseExchangeView, LoginView, LogoutView, RefreshView
+from accounts.devices import DeviceView
 from centres.views import AssignmentViewSet, CentreViewSet
 from children.views import ChildViewSet
+from children.care_views import InterventionViewSet, ReferralViewSet, TaskViewSet, VisitViewSet
 from children.measurement_views import AssessmentHistoryView, GrowthHistoryView, GrowthTrendView, MeasurementDetailView, MeasurementListView
 from children.growth_views import ReferenceCurvesView
 from children.recommendation_views import RecommendationFeedbackView, RecommendationView
@@ -16,8 +18,13 @@ router = DefaultRouter()
 router.register("centres", CentreViewSet, basename="centre")
 router.register("centre-assignments", AssignmentViewSet, basename="centre-assignment")
 router.register("children", ChildViewSet, basename="child")
+router.register("follow-up-tasks", TaskViewSet, basename="follow-up-task")
+router.register("home-visits", VisitViewSet, basename="home-visit")
+router.register("interventions", InterventionViewSet, basename="intervention")
+router.register("referrals", ReferralViewSet, basename="referral")
 
 urlpatterns = [
+    path("api/v1/devices/<uuid:installation_id>/", DeviceView.as_view(), name="push-device"),
     path("api/v1/children/<uuid:child_id>/risk/", ChildRiskView.as_view(), name="child-risk"),
     path("api/v1/centres/<uuid:centre_id>/risk/", CentreRiskView.as_view(), name="centre-risk"),
     path("admin/", admin.site.urls),

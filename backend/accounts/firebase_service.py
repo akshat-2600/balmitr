@@ -37,7 +37,7 @@ def token_error_category(error):
     return "other"
 
 
-def verify_firebase_token(token):
+def firebase_app():
     if not settings.FIREBASE_PROJECT_ID:
         raise FirebaseNotConfigured("Firebase project is not configured")
     try:
@@ -48,6 +48,11 @@ def verify_firebase_token(token):
                                                 {"projectId": settings.FIREBASE_PROJECT_ID}, name="balmitr")
         except ValueError:  # Another request initialized the named app.
             app = firebase_admin.get_app("balmitr")
+    return app
+
+
+def verify_firebase_token(token):
+    app = firebase_app()
     # Firebase and the local server can differ slightly in clock time. The SDK
     # permits a bounded skew while still verifying signature, expiry and revocation.
     return auth.verify_id_token(token, app=app, check_revoked=True, clock_skew_seconds=30)

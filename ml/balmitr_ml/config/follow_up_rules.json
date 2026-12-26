@@ -1,0 +1,11 @@
+{
+  "version": "week9-fixture-1",
+  "provisional": true,
+  "note": "Synthetic integration tests only. These intervals have no clinical basis.",
+  "interval_days": {
+    "high": 1,
+    "watch": 7,
+    "low": null,
+    "unknown": null
+  }
+}
