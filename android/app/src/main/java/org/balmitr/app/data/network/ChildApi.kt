@@ -16,6 +16,14 @@ interface ChildApi {
     @GET("children/{id}/recommendations/")
     suspend fun recommendations(@Path("id") id: String, @Tag session: SessionSnapshot): Response<ResponseBody>
 
+    @POST("children/{id}/recommendations/")
+    suspend fun suggestMeals(@Path("id") id: String, @Body body: RequestBody,
+                             @Tag session: SessionSnapshot): Response<ResponseBody>
+
+    @POST("children/{id}/recommendations/feedback/")
+    suspend fun rateMeal(@Path("id") id: String, @Body body: RequestBody,
+                         @Tag session: SessionSnapshot): Response<ResponseBody>
+
     @GET("foods/catalogue/")
     suspend fun foodCatalogue(@Tag session: SessionSnapshot? = null): Response<ResponseBody>
     @GET("children/{id}/assessment-history/")

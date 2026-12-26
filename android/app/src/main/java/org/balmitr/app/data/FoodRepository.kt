@@ -16,16 +16,14 @@ data class CachedFoods(val version: String, val fetchedAt: Long, val items: List
 /** Downloads a complete reviewed-food snapshot; all access remains account-scoped. */
 class FoodRepository(private val api: ChildApi, private val children: ChildRepository,
                      private val databases: AccountDatabaseFactory) {
-    // The service currently defines no successful meal payload. Never cache a response.
-    internal suspend fun guidanceStatus(scope: ChildScope, centre: CentreAccess, child: ChildEntity): Int {
+    internal suspend fun guidance(scope: ChildScope, centre: CentreAccess, child: ChildEntity,
+                                  request: MealRequest): MealReply {
         val id = requireNotNull(child.serverId)
         require(child.centreServerId == centre.id && child.deletedAt == null && child.consentStatus == "recorded")
         children.verifyCentreAccess(scope, centre)
-        val response = api.recommendations(id, scope.session)
-        response.body()?.close()
-        response.errorBody()?.close()
+        val reply = api.sendMealRequest(id, scope.session, request)
         children.checkScope(scope, centre)
-        return response.code()
+        return reply
     }
 
     /** First use downloads when no snapshot exists; later freshness is explicit. */

@@ -1,0 +1,12 @@
+# Layer after compose.growth.example.yaml. The host file must already exist.
+services:
+  web:
+    environment:
+      RECOMMENDATION_RULES_PATH: /run/balmitr/food_rules.json
+    volumes:
+      - type: bind
+        source: ${BALMITR_MEAL_RULES_FILE:?Set BALMITR_MEAL_RULES_FILE to the reviewed JSON file}
+        target: /run/balmitr/food_rules.json
+        read_only: true
+        bind:
+          create_host_path: false

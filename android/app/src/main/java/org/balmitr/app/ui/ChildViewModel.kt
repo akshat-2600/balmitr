@@ -18,6 +18,8 @@ import org.balmitr.app.data.ChildDraft
 import org.balmitr.app.data.ChildRepository
 import org.balmitr.app.data.ChildScope
 import org.balmitr.app.data.FoodRepository
+import org.balmitr.app.data.MealReply
+import org.balmitr.app.data.MealRequest
 import org.balmitr.app.data.local.AccountDatabaseFactory
 import org.balmitr.app.data.local.ChildEntity
 import org.balmitr.app.data.network.NetworkModule
@@ -128,24 +130,24 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
         return rows
     }
 
-    internal suspend fun guidance(child: ChildEntity): Guidance {
+    internal suspend fun guidance(child: ChildEntity, request: MealRequest): MealReply {
         val current = mutable.value
-        val scope = current.scope ?: return Guidance.DENIED
-        val centre = current.centre ?: return Guidance.DENIED
-        if (child !in current.children || !canRequestMeal(child, centre.id)) return Guidance.DENIED
+        val scope = current.scope ?: return MealReply.Denied
+        val centre = current.centre ?: return MealReply.Denied
+        if (child !in current.children || !canRequestMeal(child, centre.id)) return MealReply.Denied
         return try {
-            val code = withContext(Dispatchers.IO) { foodRepository.guidanceStatus(scope, centre, child) }
-            if (!session.isCurrent(scope.session) || code == 401) {
+            val reply = withContext(Dispatchers.IO) { foodRepository.guidance(scope, centre, child, request) }
+            if (!session.isCurrent(scope.session) || reply == MealReply.Expired) {
                 revokeFoodAccess(scope, centre)
-                Guidance.DENIED
-            } else if (mutable.value.centre != centre) Guidance.DENIED else guidanceFor(code)
+                MealReply.Denied
+            } else if (mutable.value.centre != centre || child !in mutable.value.children) MealReply.Denied else reply
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: CentreAccessRevokedException) {
             revokeFoodAccess(scope, centre)
-            Guidance.DENIED
+            MealReply.Denied
         } catch (_: Exception) {
-            if (session.isCurrent(scope.session)) Guidance.FAILED else Guidance.DENIED
+            if (session.isCurrent(scope.session)) MealReply.Failed else MealReply.Denied
         }
     }
 

@@ -25,6 +25,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import org.balmitr.app.data.MealReply
+import org.balmitr.app.data.MealRequest
 import org.balmitr.app.R
 import org.balmitr.app.data.CentreAccess
 import org.balmitr.app.data.local.ChildEntity
@@ -37,14 +40,6 @@ import org.balmitr.app.ui.theme.BalMitrTheme
 import org.json.JSONArray
 import java.text.DateFormat
 import java.util.Date
-
-internal enum class Guidance { LOADING, UNAVAILABLE, DENIED, FAILED }
-
-internal fun guidanceFor(code: Int) = when (code) {
-    401, 403, 404 -> Guidance.DENIED
-    503, in 200..299 -> Guidance.UNAVAILABLE // No supported success schema yet.
-    else -> Guidance.FAILED
-}
 
 internal fun canRequestMeal(child: ChildEntity, centreId: String) =
     child.centreServerId == centreId && child.deletedAt == null &&
@@ -114,25 +109,38 @@ internal fun DietPanel(child: ChildEntity, centreId: String, suggestions: () -> 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MealScreen(model: ChildViewModel, child: ChildEntity, centre: CentreAccess, back: () -> Unit) {
+    val account by model.state.collectAsState()
     var attempt by remember { mutableIntStateOf(0) }
     var details by rememberSaveable { mutableStateOf(false) }
     var explain by rememberSaveable { mutableStateOf(false) }
-    var status by remember(child, centre, attempt) { mutableStateOf(Guidance.LOADING) }
+    var status by remember(child, centre, attempt) { mutableStateOf<MealReply>(MealReply.Loading) }
+    val actions = rememberCoroutineScope()
     LaunchedEffect(child, centre, attempt) {
-        status = model.guidance(child)
+        status = model.guidance(child, MealRequest.Options)
     }
-    val showDetails = details && status == Guidance.UNAVAILABLE
+    val showDetails = details && status == MealReply.Unavailable
     NutritionPage(stringResource(if (showDetails) R.string.food_meal_detail else R.string.food_meals),
         { if (showDetails) details = false else back() }) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(child.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(centre.name, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            when (status) {
-                Guidance.LOADING -> LoadingState()
-                Guidance.DENIED -> Text(stringResource(R.string.food_denied))
-                Guidance.FAILED -> ErrorState(stringResource(R.string.food_failed)) { attempt++ }
-                Guidance.UNAVAILABLE -> NutritionCard {
+            when (val reply = status) {
+                MealReply.Loading -> LoadingState()
+                MealReply.Denied, MealReply.Expired -> Text(stringResource(R.string.food_denied))
+                MealReply.Failed -> ErrorState(stringResource(R.string.food_failed)) { attempt++ }
+                MealReply.Changed -> ErrorState(stringResource(R.string.meal_changed)) { attempt++ }
+                is MealReply.Options -> if (account.scope?.role !in setOf("aww", "admin")) {
+                    Text(stringResource(R.string.meal_read_only))
+                } else MealPreferences(reply) { request ->
+                    status = MealReply.Loading
+                    actions.launch { status = model.guidance(child, request) }
+                }
+                is MealReply.Result -> MealResults(reply, { attempt++ }) { rating ->
+                    model.guidance(child, MealRequest.Rate(reply.receipt, rating))
+                }
+                MealReply.Rated -> Text(stringResource(R.string.meal_thanks))
+                MealReply.Unavailable -> NutritionCard {
                     MethodLabel(stringResource(if (showDetails) R.string.food_method else R.string.food_pending))
                     Text(stringResource(if (showDetails) R.string.food_no_recipe else R.string.food_no_meal),
                         style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -157,6 +165,84 @@ internal fun MealScreen(model: ChildViewModel, child: ChildEntity, centre: Centr
             FilledTonalButton(onClick = { explain = false }) { Text(stringResource(R.string.food_close)) }
         }
     }
+}
+
+@Composable
+internal fun MealPreferences(options: MealReply.Options, submit: (MealRequest.Generate) -> Unit) {
+    var diet by remember(options) { mutableStateOf("") }
+    var exclusions by remember(options) { mutableStateOf(emptySet<String>()) }
+    var confirmed by remember(options, diet, exclusions) { mutableStateOf(false) }
+    NutritionCard {
+        MethodLabel(stringResource(R.string.food_method))
+        Text(stringResource(R.string.meal_date, options.measured))
+        Text(stringResource(R.string.meal_diet), fontWeight = FontWeight.Bold)
+        listOf("veg" to R.string.food_vegetarian, "egg" to R.string.meal_allow_egg,
+            "nonveg" to R.string.meal_allow_all).forEach { (id, label) ->
+            FilterChip(selected = diet == id, onClick = { diet = id }, label = { Text(stringResource(label)) })
+        }
+        Text(stringResource(R.string.meal_allergies), fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.meal_check))
+        options.allergens.forEach { allergen ->
+            FilterChip(selected = allergen in exclusions, onClick = {
+                exclusions = if (allergen in exclusions) exclusions - allergen else exclusions + allergen
+            }, label = { Text(allergen) })
+        }
+        FilterChip(selected = confirmed, onClick = { confirmed = !confirmed },
+            label = { Text(if (exclusions.isEmpty()) stringResource(R.string.meal_none)
+                else stringResource(R.string.meal_confirm, exclusions.joinToString())) })
+        Button(enabled = confirmed && diet.isNotEmpty(), onClick = {
+            submit(MealRequest.Generate(options.context, diet, exclusions))
+        }) { Text(stringResource(R.string.food_view)) }
+    }
+}
+
+@Composable
+internal fun MealResults(result: MealReply.Result, reload: () -> Unit, rate: suspend (Boolean) -> MealReply) {
+    val actions = rememberCoroutineScope()
+    var feedback by remember(result) { mutableStateOf<MealReply?>(null) }
+    when (feedback) {
+        MealReply.Denied, MealReply.Expired -> { Text(stringResource(R.string.food_denied)); return }
+        MealReply.Changed, MealReply.Unavailable -> { ErrorState(stringResource(R.string.meal_changed), reload); return }
+        else -> Unit
+    }
+    MethodLabel(stringResource(R.string.food_method))
+    Text(stringResource(R.string.meal_date, result.options.measured))
+    Text(stringResource(R.string.meal_source, result.options.source, result.options.version))
+    Text(stringResource(R.string.meal_reference))
+    if (result.missing.isNotEmpty()) Text(stringResource(R.string.meal_missing, result.missing.joinToString()))
+    result.picks.groupBy { it.slot }.forEach { (slot, picks) ->
+        NutritionCard {
+            Text(groupTitle(slot), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            picks.forEach { pick ->
+                Text(pick.name, fontWeight = FontWeight.Bold)
+                if (pick.note.isNotBlank()) Text(pick.note)
+                if (pick.reasons.isNotEmpty()) Text(pick.reasons.joinToString(" · "))
+            }
+        }
+    }
+    if (result.recipes.isEmpty()) Text(stringResource(R.string.food_no_recipe))
+    result.recipes.forEach { recipe ->
+        NutritionCard(tinted = true) {
+            Text(recipe.name, style = MaterialTheme.typography.titleLarge)
+            recipe.ingredients.forEach { Text(it) }
+            Text(recipe.steps)
+        }
+    }
+    when (feedback) {
+        MealReply.Rated -> Text(stringResource(R.string.meal_thanks))
+        MealReply.Loading -> LoadingState()
+        else -> {
+            Text(stringResource(R.string.meal_question))
+            if (feedback == MealReply.Failed) Text(stringResource(R.string.meal_unsent))
+            listOf(true to R.string.meal_yes, false to R.string.meal_no).forEach { (answer, label) ->
+                OutlinedButton(onClick = {
+                    feedback = MealReply.Loading
+                    actions.launch { feedback = rate(answer) }
+                }) { Text(stringResource(label)) }
+            }
+        }
+    }
+    TextButton(onClick = reload, enabled = feedback != MealReply.Loading) { Text(stringResource(R.string.meal_reset)) }
 }
 
 @Composable

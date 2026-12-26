@@ -1,4 +1,23 @@
 <resources>
+    <string name="meal_read_only">Only assigned workers and administrators can request suggestions and send feedback.</string>
+    <string name="meal_changed">The information changed or expired. Check preferences again.</string>
+    <string name="meal_date">Measurement date · %1$s</string>
+    <string name="meal_source">Source · %1$s (%2$s)</string>
+    <string name="meal_diet">Choose the food types allowed</string>
+    <string name="meal_allow_egg">Vegetarian and egg</string>
+    <string name="meal_allow_all">All food types</string>
+    <string name="meal_allergies">Exclude allergens</string>
+    <string name="meal_check">Check allergies with the caregiver. If any allergy is missing from this list or the history is uncertain, go back without requesting suggestions.</string>
+    <string name="meal_none">I confirmed no known allergies</string>
+    <string name="meal_confirm">I confirmed all exclusions · %1$s</string>
+    <string name="meal_reference">Options by food group. These do not establish a complete diet or individual portions.</string>
+    <string name="meal_missing">No options for %1$s</string>
+    <string name="meal_question">Were these suggestions helpful?</string>
+    <string name="meal_yes">Helpful</string>
+    <string name="meal_no">Not helpful</string>
+    <string name="meal_unsent">Could not confirm feedback. Try again.</string>
+    <string name="meal_thanks">Feedback saved</string>
+    <string name="meal_reset">Change preferences</string>
     <string name="food_catalogue_title">Food catalogue</string>
     <string name="food_method">Knowledge-based guidance</string>
     <string name="food_meals">Meal suggestions</string>
