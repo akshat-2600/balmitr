@@ -99,5 +99,8 @@ LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "handlers": {"request_correlation": {"class": "logging.StreamHandler"}},
-    "loggers": {"config.middleware": {"handlers": ["request_correlation"], "level": "INFO", "propagate": False}},
+    "loggers": {
+        name: {"handlers": ["request_correlation"], "level": "INFO", "propagate": False}
+        for name in ("config.middleware", "children.risk_service")
+    },
 }

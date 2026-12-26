@@ -10,6 +10,7 @@ from children.measurement_views import AssessmentHistoryView, GrowthHistoryView,
 from children.growth_views import ReferenceCurvesView
 from children.recommendation_views import RecommendationFeedbackView, RecommendationView
 from foods.views import FoodCatalogueView
+from children.risk_views import ChildRiskView, CentreRiskView
 
 router = DefaultRouter()
 router.register("centres", CentreViewSet, basename="centre")
@@ -17,6 +18,8 @@ router.register("centre-assignments", AssignmentViewSet, basename="centre-assign
 router.register("children", ChildViewSet, basename="child")
 
 urlpatterns = [
+    path("api/v1/children/<uuid:child_id>/risk/", ChildRiskView.as_view(), name="child-risk"),
+    path("api/v1/centres/<uuid:centre_id>/risk/", CentreRiskView.as_view(), name="centre-risk"),
     path("admin/", admin.site.urls),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),

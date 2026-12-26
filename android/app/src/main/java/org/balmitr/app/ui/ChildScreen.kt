@@ -71,6 +71,11 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
     val selectedScope = state.scope
     val selectedCentre = state.centre
     var showFoods by rememberSaveable { mutableStateOf(false) }
+    var showRisk by rememberSaveable { mutableStateOf(false) }
+    if (showRisk && selectedScope != null && selectedCentre != null) {
+        RiskScreen(model, selectedScope, selectedCentre) { showRisk = false }
+        return
+    }
     if (showFoods && selectedScope != null && selectedCentre != null) {
         FoodCatalogueScreen(model, state) { showFoods = false }
         return
@@ -134,6 +139,9 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
             if (!registration && state.scope != null && tab == "home") {
                 Text(state.centre?.name ?: stringResource(R.string.design_no_centre_selected), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (selectedCentre != null) {
+                    TextButton(enabled = !state.busy, onClick = { showRisk = true }) {
+                        Text(stringResource(R.string.w8_attention))
+                    }
                     TextButton(enabled = !state.busy, onClick = { showFoods = true }) {
                         Text(stringResource(R.string.food_catalogue_title))
                     }

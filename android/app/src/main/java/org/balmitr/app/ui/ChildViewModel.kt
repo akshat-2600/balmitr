@@ -18,6 +18,8 @@ import org.balmitr.app.data.ChildDraft
 import org.balmitr.app.data.ChildRepository
 import org.balmitr.app.data.ChildScope
 import org.balmitr.app.data.FoodRepository
+import org.balmitr.app.data.RiskRepository
+import org.balmitr.app.data.RiskSnapshot
 import org.balmitr.app.data.MealReply
 import org.balmitr.app.data.MealRequest
 import org.balmitr.app.data.local.AccountDatabaseFactory
@@ -36,6 +38,19 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
     private val databases = AccountDatabaseFactory(application)
     private val repository = ChildRepository(api, session, databases)
     private val foodRepository = FoodRepository(api, repository, databases)
+    private val risks = RiskRepository(api, repository, databases)
+
+    internal suspend fun loadRisk(scope: ChildScope, centre: CentreAccess): RiskSnapshot {
+        try {
+            val snapshot = withContext(Dispatchers.IO) { risks.load(scope, centre) }
+            repository.checkScope(scope, centre)
+            check(mutable.value.scope == scope && mutable.value.centre == centre)
+            return snapshot
+        } catch (e: CentreAccessRevokedException) {
+            revokeFoodAccess(scope, centre)
+            throw e
+        }
+    }
     private val mutable = MutableStateFlow(ChildScreenState())
     private var activeJob: Job? = null
     private var foodJob: Job? = null
