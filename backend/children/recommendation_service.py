@@ -8,8 +8,7 @@ class RecommendationUnavailable(Exception):
 def recommend_from_assessment(*, result, foods, rules, preferences):
     """Call the installed engine only with explicitly supplied reviewed data.
 
-    The database adapter and an allergy-capture contract must be provided before
-    this service is connected to an API response.
+    The meal service supplies the database snapshot and confirmed exclusions.
     """
     if not isinstance(result, dict) or result.get("ok") is not True:
         raise RecommendationUnavailable("A valid assessment is required.")
@@ -32,5 +31,5 @@ def recommend_from_assessment(*, result, foods, rules, preferences):
         if not isinstance(output, dict) or output.get("ok") is not True:
             raise RecommendationUnavailable("Recommendation calculation failed.")
         return output
-    except (ImportError, KeyError, TypeError, ValueError, OSError) as exc:
+    except (ImportError, KeyError, TypeError, ValueError, OSError, AttributeError) as exc:
         raise RecommendationUnavailable("Recommendation service is unavailable.") from exc

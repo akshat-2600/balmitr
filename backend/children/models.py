@@ -130,3 +130,11 @@ class GrowthAssessment(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["measurement", "measurement_version"], name="unique_measurement_assessment_version")]
+
+
+class RecommendationFeedback(models.Model):
+    """One rating per issued result. Do not store preferences or child details."""
+    receipt = models.UUIDField(primary_key=True, editable=False)
+    rules_version = models.CharField(max_length=64)
+    helpful = models.BooleanField()
+    updated_at = models.DateTimeField(auto_now=True)

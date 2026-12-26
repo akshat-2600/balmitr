@@ -4,6 +4,9 @@ import org.balmitr.app.data.local.ChildEntity
 import org.balmitr.app.data.local.FoodItemEntity
 import org.junit.Assert.*
 import org.junit.Test
+import org.balmitr.app.data.MealReply
+import org.balmitr.app.data.MealRequest
+import org.balmitr.app.data.parseMealReply
 
 class NutritionTest {
     private val child = ChildEntity("local", "remote", "centre", "Example", "2023-10-01",
@@ -30,9 +33,14 @@ class NutritionTest {
     }
 
     @Test fun neverTreatsUnknownPayloadAsMeal() {
-        assertEquals(Guidance.UNAVAILABLE, guidanceFor(503))
-        assertEquals(Guidance.UNAVAILABLE, guidanceFor(200))
-        listOf(401, 403, 404).forEach { assertEquals(Guidance.DENIED, guidanceFor(it)) }
-        assertEquals(Guidance.FAILED, guidanceFor(500))
+        fun reply(code: Int) = parseMealReply(code, null, MealRequest.Options)
+        assertEquals(MealReply.Unavailable, reply(503))
+        assertEquals(MealReply.Failed, reply(200))
+        assertEquals(MealReply.Expired, reply(401))
+        listOf(403, 404).forEach { assertEquals(MealReply.Denied, reply(it)) }
+        assertEquals(MealReply.Failed, reply(500))
+        assertEquals(MealReply.Changed, reply(409))
+        assertEquals(MealReply.Failed, reply(204))
+        assertEquals(MealReply.Rated, parseMealReply(204, null, MealRequest.Rate("test", true)))
     }
 }

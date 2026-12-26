@@ -8,7 +8,7 @@ The signed-in Home and child Diet tab use the existing ChildViewModel, FoodRepos
 | BM-033 / 034 | Open Food catalogue from Home and Diet. Check the empty state for the unreviewed starter set. Refresh, disconnect the backend and retry. Check that the saved time remains visible on a network failure. Use an isolated populated test snapshot for English and Hindi search, group filters and clearing no results. |
 | BM-035 | Open a reviewed item. Check diet, listed allergens, supplied preparation note, per-100-g units and sources. Missing allergen information must never imply safety. Return to the filtered list. |
 | BM-036 / 037 / 038 | For a synced synthetic child with consent, request suggestions. Check the scoped GET, HTTP 503 pending state, meal details, explanation sheet, back navigation, disconnected retry and denied access. No response is saved. |
-| BM-039 | Recipe unavailable is shown in meal details. No recipe, personalised preference, allergy intake or feedback submission contract exists. No fabricated controls or data. |
+| BM-039 | When the service returns options, choose diet and explicitly confirm exclusions. Check returned ingredients, steps, source, feedback and retry. No recipe is displayed without a matched reviewed record. See [integration contract](../project/11_week7_recommendation_progress.md). |
 
 Check rotation, TalkBack, larger type and widths 320, 360, 393 and 412 dp. Confirm account and centre changes do not show the prior catalogue. Compare with week-07 captures. The profile retains the existing shell. Categories come from reviewed data. Explanation copy reflects unavailable guidance.
 
