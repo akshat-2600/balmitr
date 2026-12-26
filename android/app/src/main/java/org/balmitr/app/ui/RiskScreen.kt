@@ -2,7 +2,6 @@ package org.balmitr.app.ui
 
 import android.app.DatePickerDialog
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,6 +14,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -34,6 +42,7 @@ private fun levelLabel(level: String?) = when (level) {
     else -> R.string.w8_all
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RiskScreen(model: ChildViewModel, scope: ChildScope, centre: CentreAccess,
                         childId: String? = null, onBack: () -> Unit) {
@@ -43,10 +52,24 @@ internal fun RiskScreen(model: ChildViewModel, scope: ChildScope, centre: Centre
     var attempt by remember { mutableIntStateOf(0) }
     var snapshot by remember(scope, centre, attempt) { mutableStateOf<RiskSnapshot?>(null) }
     var failed by remember(scope, centre, attempt) { mutableStateOf(false) }
-    LaunchedEffect(scope, centre, attempt) {
-        try { snapshot = model.loadRisk(scope, centre) }
-        catch (e: CancellationException) { throw e }
-        catch (_: Exception) { failed = true }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(scope, centre, attempt, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            try {
+                while (true) {
+                    val fresh = model.loadRisk(scope, centre)
+                    snapshot = fresh
+                    failed = false
+                    delay(60_000L)
+                }
+            } catch (e: CancellationException) {
+                snapshot = null
+                throw e
+            } catch (_: Exception) {
+                snapshot = null
+                failed = true
+            }
+        }
     }
     val back: () -> Unit = { if (selected != null && childId == null) selected = null else onBack() }
     BackHandler(onBack = back)
@@ -67,14 +90,18 @@ internal fun RiskScreen(model: ChildViewModel, scope: ChildScope, centre: Centre
             if (data?.cached == true) {
                 Text(stringResource(R.string.w8_cached,
                     DateFormat.getDateTimeInstance().format(Date(data.rows.first().fetchedAt))),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     color = MaterialTheme.colorScheme.error)
             }
-            if (data == null && !failed) LinearProgressIndicator(Modifier.fillMaxWidth())
+            val loading = stringResource(R.string.w8_loading)
+            if (data == null && !failed) LinearProgressIndicator(Modifier.fillMaxWidth().semantics {
+                contentDescription = loading
+            })
             else TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.w8_reload)) }
-            if (failed) Text(stringResource(R.string.w8_error))
+            if (failed) Text(stringResource(R.string.w8_error), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
         if (data != null && selected == null) item {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 (listOf<String?>(null) + riskLevels).forEach { option ->
                     FilterChip(selected = level == option, onClick = { level = option },
                         label = { Text(stringResource(levelLabel(option))) })
@@ -85,7 +112,8 @@ internal fun RiskScreen(model: ChildViewModel, scope: ChildScope, centre: Centre
                 DatePickerDialog(context, { _, y, m, d ->
                     before = String.format(Locale.ROOT, "%04d-%02d-%02d", y, m + 1, d)
                 }, now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH)).show()
-            }) { Text(stringResource(R.string.w8_before, before.orEmpty())) }
+            }) { Text(if (before == null) stringResource(R.string.w8_pick)
+                      else stringResource(R.string.w8_before, before.orEmpty())) }
             if (before != null) TextButton(onClick = { before = null }) { Text(stringResource(R.string.w8_clear)) }
         }
         if (data != null && rows.isEmpty()) item {
@@ -99,11 +127,35 @@ internal fun RiskScreen(model: ChildViewModel, scope: ChildScope, centre: Centre
     }
 }
 
+private fun factorLabel(code: String): Int? = when (code) {
+    "SAM" -> R.string.w8_flag_sam
+    "MAM" -> R.string.w8_flag_mam
+    "severely_underweight" -> R.string.w8_flag_severely_underweight
+    "moderately_underweight" -> R.string.w8_flag_moderately_underweight
+    "severely_stunted" -> R.string.w8_flag_severely_stunted
+    "stunted" -> R.string.w8_flag_stunted
+    "overweight" -> R.string.w8_flag_overweight
+    "obese" -> R.string.w8_flag_obese
+    "WEIGHT_LOSS" -> R.string.w8_flag_weight_loss
+    "WEIGHT_UNCHANGED" -> R.string.w8_flag_weight_unchanged
+    "GROWTH_FALTERING_SUSPECTED" -> R.string.w8_flag_growth_faltering_suspected
+    "STATUS_WORSENED" -> R.string.w8_flag_status_worsened
+    "CHECK_MEASUREMENT" -> R.string.w8_flag_check_measurement
+    "NOT_ENOUGH_DATA" -> R.string.w8_flag_not_enough_data
+    "OVERDUE_FOLLOW_UP" -> R.string.w8_flag_overdue_follow_up
+    else -> null
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RiskCard(row: RiskEntity, detail: Boolean, open: () -> Unit) {
-    var explain by remember(row) { mutableStateOf(false) }
-    val factors = remember(row) { row.factors() }
+    var explain by remember(row.childId, row.factorsJson, row.version) { mutableStateOf(false) }
+    val context = LocalContext.current
+    val factors = remember(row.factorsJson, context) {
+        row.factors().map { (code, text) ->
+            factorLabel(code)?.let { context.getString(it) } ?: text
+        }
+    }
     val trend = when (row.direction) {
         "up" -> R.string.w8_up
         "down" -> R.string.w8_down
@@ -113,14 +165,18 @@ internal fun RiskCard(row: RiskEntity, detail: Boolean, open: () -> Unit) {
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
         containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(row.name, style = MaterialTheme.typography.titleLarge)
+            Text(row.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.w8_method, row.version), style = MaterialTheme.typography.labelLarge)
-            Text(stringResource(levelLabel(row.level)), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.w8_level, stringResource(levelLabel(row.level))),
+                style = MaterialTheme.typography.titleMedium)
             row.measured?.let { Text(stringResource(R.string.w8_date, it)) }
             Text(stringResource(trend))
             factors.take(2).forEach { Text(it) }
-            TextButton(onClick = { if (detail) explain = true else open() }) {
-                Text(stringResource(if (detail) R.string.w8_factors else R.string.w8_detail))
+            val action = stringResource(if (detail) R.string.w8_factors else R.string.w8_detail)
+            val spoken = if (detail) action else stringResource(R.string.w8_open, row.name)
+            TextButton(onClick = { if (detail) explain = true else open() },
+                modifier = Modifier.semantics { contentDescription = spoken }) {
+                Text(action, if (detail) Modifier else Modifier.clearAndSetSemantics {})
             }
         }
     }
@@ -128,9 +184,10 @@ internal fun RiskCard(row: RiskEntity, detail: Boolean, open: () -> Unit) {
         Text(stringResource(R.string.w8_ml), Modifier.padding(16.dp))
     }
     if (explain) ModalBottomSheet(onDismissRequest = { explain = false }) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
+        val title = stringResource(R.string.w8_sheet)
+        Column(Modifier.semantics { paneTitle = title }.verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.w8_factors), style = MaterialTheme.typography.titleLarge)
+            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.w8_method, row.version))
             if (factors.isEmpty()) Text(stringResource(R.string.w8_none))
             factors.forEach { Text(it) }

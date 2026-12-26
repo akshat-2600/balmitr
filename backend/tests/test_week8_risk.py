@@ -1,4 +1,8 @@
 from datetime import timedelta
+import hashlib
+import json
+from io import StringIO
+from tempfile import TemporaryDirectory
 from importlib.util import find_spec
 from unittest import skipUnless
 from unittest.mock import patch
@@ -88,6 +92,17 @@ class RiskTests(TestCase):
         self.assertEqual(row["method"], "rules")
         self.assertTrue(row["model_version"])
         self.assertEqual(row["explanation"]["factors"][0]["code"], "stunted")
+        from balmitr_ml.visit_forecast import FEATURES, VERSION
+        fixture = json.dumps(dict(version=VERSION, features=FEATURES, weights=[0, 0, 0], intercept=0)).encode()
+        output = StringIO()
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "fixture.json"
+            path.write_bytes(fixture)
+            with patch("children.management.commands.evaluate_visit_forecast.MODEL_PATH", path):
+                call_command("evaluate_visit_forecast", centre=self.centre.pk,
+                             sha256=hashlib.sha256(fixture).hexdigest(), stdout=output)
+        self.assertIn("scored 1", output.getvalue())
+        self.assertEqual(RiskAssessment.objects.get().method, "rules")
         visit.version += 1
         visit.save()
         self.assertEqual(self.client.get(self.detail).data["level"], "unknown")
