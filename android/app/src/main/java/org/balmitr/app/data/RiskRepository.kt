@@ -23,9 +23,12 @@ internal fun filterRisk(rows: List<RiskEntity>, level: String?, before: String?)
         .sortedWith(compareBy<RiskEntity> { riskLevels.indexOf(it.level) }
             .thenByDescending { it.score }.thenBy { it.childId })
 
-internal fun RiskEntity.factors(): List<String> {
+internal fun RiskEntity.factors(): List<Pair<String, String>> {
     val array = JSONArray(factorsJson)
-    return List(array.length()) { array.getJSONObject(it).getString("text") }
+    return List(array.length()) {
+        val factor = array.getJSONObject(it)
+        factor.optString("code") to factor.getString("text")
+    }
 }
 
 internal fun parseRisk(row: JSONObject, centre: String, time: Long): RiskEntity {

@@ -47,7 +47,11 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
             check(mutable.value.scope == scope && mutable.value.centre == centre)
             return snapshot
         } catch (e: CentreAccessRevokedException) {
-            revokeFoodAccess(scope, centre)
+            if (mutable.value.scope == scope && mutable.value.centre == centre) {
+                clearSensitiveState()
+                mutable.value = ChildScreenState(message = getApplication<Application>().getString(
+                    org.balmitr.app.R.string.w8_changed))
+            }
             throw e
         }
     }

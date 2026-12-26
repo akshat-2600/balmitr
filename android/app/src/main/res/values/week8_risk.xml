@@ -23,4 +23,26 @@
     <string name="w8_factors">View contributing factors</string>
     <string name="w8_none">The rules found no contributing factors in the available data.</string>
     <string name="w8_ml">Experimental ML is unavailable. These results use growth and weight trend rules.</string>
+    <string name="w8_pick">Filter by last measurement date</string>
+    <string name="w8_open">Open risk details for %1$s</string>
+    <string name="w8_loading">Loading risk assessments</string>
+    <string name="w8_changed">Centre access changed. Sign in again.</string>
+    <string name="w8_level">Risk level — %1$s</string>
+    <string name="w8_sheet">Contributing factors</string>
+    <string name="w8_other">Other factor</string>
+    <string name="w8_flag_sam">Severe acute growth flag</string>
+    <string name="w8_flag_mam">Moderate acute growth flag</string>
+    <string name="w8_flag_severely_underweight">Weight is very low for age</string>
+    <string name="w8_flag_moderately_underweight">Weight is low for age</string>
+    <string name="w8_flag_severely_stunted">Height is very low for age</string>
+    <string name="w8_flag_stunted">Height is low for age</string>
+    <string name="w8_flag_overweight">Weight is high for height</string>
+    <string name="w8_flag_obese">Weight is very high for height</string>
+    <string name="w8_flag_weight_loss">Weight is lower than at the previous visit</string>
+    <string name="w8_flag_weight_unchanged">Weight has not increased since the previous visit</string>
+    <string name="w8_flag_growth_faltering_suspected">No weight gain across several visits</string>
+    <string name="w8_flag_status_worsened">Growth status has worsened since the previous visit</string>
+    <string name="w8_flag_check_measurement">Measurement quality flag</string>
+    <string name="w8_flag_not_enough_data">Insufficient valid growth data.</string>
+    <string name="w8_flag_overdue_follow_up">A follow-up visit is overdue</string>
 </resources>
