@@ -42,6 +42,12 @@ def test_reject_nonpositive_weight_in_either_visit(column, value):
 def test_review_counts_and_rejections(tmp_path):
     counts = compare({"a": "high", "b": "watch"}, {"a": "unknown", "b": "watch"})
     assert counts["missed_high"] == counts["disagreements"] == 1
+    assert counts["prediction_unknown"] == 1
+    assert counts["high_sensitivity"] == 0
+    assert counts["high_precision_known_reference"] is None
+    uncertain = compare({"a": "unknown"}, {"a": "high"})
+    assert uncertain["reference_unknown"] == 1
+    assert uncertain["high_sensitivity"] is None
     with pytest.raises(ValueError):
         compare({"a": "low"}, {"b": "low"})
     source = tmp_path / "review.csv"

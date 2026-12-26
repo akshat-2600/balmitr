@@ -14,7 +14,7 @@ def labels(path):
         if reader.fieldnames != ["case_key", "level"]:
             raise ValueError("Expected case_key,level")
         for row in reader:
-            key = row["case_key"].strip()
+            key = (row["case_key"] or "").strip()
             if not key or key in results or row["level"] not in LEVELS or None in row:
                 raise ValueError("Invalid or duplicate review row")
             results[key] = row["level"]
@@ -27,7 +27,15 @@ def compare(reference, actual):
     matrix = {level: dict.fromkeys(LEVELS, 0) for level in LEVELS}
     for key, expected in reference.items():
         matrix[expected][actual[key]] += 1
+    known = LEVELS[:3]
+    positives = sum(matrix["high"].values())
+    called_high = sum(matrix[level]["high"] for level in known)
+    hits = matrix["high"]["high"]
     return dict(cases=len(reference), reference_by_prediction=matrix,
+                reference_unknown=sum(matrix["unknown"].values()),
+                prediction_unknown=sum(matrix[level]["unknown"] for level in LEVELS),
+                high_sensitivity=hits / positives if positives else None,
+                high_precision_known_reference=hits / called_high if called_high else None,
                 disagreements=sum(actual[key] != expected for key, expected in reference.items()),
                 missed_high=sum(matrix["high"][key] for key in LEVELS if key != "high"),
                 status="Independent interpretation required")
