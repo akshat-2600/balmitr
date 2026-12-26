@@ -21,6 +21,19 @@ class DatabaseTest {
     }
     @After fun close() = db.close()
 
+    @Test fun riskCacheRequiresConsentAndMatchingCentre() = runBlocking {
+        db.centreDao().insert(CentreEntity("a", "Synthetic centre"))
+        db.childDao().insert(child("child-a", "a").copy(serverId = "s", consentStatus = "recorded"))
+        db.childDao().insert(child("child-b", "a").copy(serverId = "t", consentStatus = "pending"))
+        val row = RiskEntity("a", "s", "Synthetic", "watch", 10, "2026-01-01", "rules",
+            "fixture", "steady", "[]", 123L)
+        db.riskDao().replace("a", listOf(row, row.copy(childId = "t")))
+        assertEquals(listOf(row), db.riskDao().cached("a"))
+        assertEquals(emptyList<RiskEntity>(), db.riskDao().cached("b"))
+        db.riskDao().replace("a", emptyList())
+        assertEquals(emptyList<RiskEntity>(), db.riskDao().cached("a"))
+    }
+
     @Test fun emptyCentreHasNoChildren() = runBlocking {
         assertEquals(emptyList<ChildEntity>(), db.childDao().observeByCentre("synthetic-centre").first())
     }
@@ -99,7 +112,7 @@ class DatabaseTest {
             old.execSQL("INSERT INTO children (clientUuid, centreServerId, name, dateOfBirth, sex, syncStatus) VALUES ('child-a', 'centre-a', 'Synthetic child', '2024-01-01', 'F', 'PENDING')")
             old.version = 1
             old.close()
-            val migrated = Room.databaseBuilder(context, BalMitrDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build()
+            val migrated = Room.databaseBuilder(context, BalMitrDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7).build()
             try {
                 assertEquals(listOf(child("child-a", "centre-a")), migrated.childDao().observeByCentre("centre-a").first())
                 assertEquals(emptyList<MeasurementEntity>(), migrated.measurementDao().forChild("child-a"))

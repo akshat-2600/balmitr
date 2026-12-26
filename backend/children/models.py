@@ -138,3 +138,15 @@ class RecommendationFeedback(models.Model):
     rules_version = models.CharField(max_length=64)
     helpful = models.BooleanField()
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class RiskAssessment(models.Model):
+    """Latest materialized result. Only reusable against the same input snapshot."""
+    child = models.OneToOneField(Child, primary_key=True, on_delete=models.CASCADE)
+    fingerprint = models.CharField(max_length=64)
+    level = models.CharField(max_length=12)
+    score = models.PositiveIntegerField()
+    method = models.CharField(max_length=12)
+    model_version = models.CharField(max_length=64)
+    explanation = models.JSONField()
+    assessed_at = models.DateTimeField(auto_now=True)

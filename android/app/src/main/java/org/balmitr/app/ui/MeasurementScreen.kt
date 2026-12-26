@@ -55,6 +55,10 @@ fun MeasurementScreen(scope: ChildScope, centre: CentreAccess, child: ChildEntit
     }
     BackHandler { if (entering) entering = false else onBack() }
     var nutrition by rememberSaveable(scope.userId, centre.id, child.clientUuid) { mutableStateOf("") }
+    if (nutrition == "risk" && child.serverId != null && child.consentStatus == "recorded") {
+        RiskScreen(childModel, scope, centre, child.serverId) { nutrition = "" }
+        return
+    }
     if (nutrition == "foods") {
         val foodState by childModel.state.collectAsState()
         FoodCatalogueScreen(childModel, foodState) { nutrition = "" }
@@ -132,6 +136,9 @@ fun MeasurementScreen(scope: ChildScope, centre: CentreAccess, child: ChildEntit
                 } else if (profileTab == "diet") {
                     DietPanel(child, centre.id, { nutrition = "suggestions" }, { nutrition = "foods" })
                 } else if (profileTab == "overview") {
+                if (child.serverId != null && child.consentStatus == "recorded") {
+                    TextButton(onClick = { nutrition = "risk" }) { Text(stringResource(R.string.w8_detail)) }
+                }
                 Text(stringResource(R.string.week5_latest), style = MaterialTheme.typography.titleMedium)
                 if (state.items.isEmpty()) Text(stringResource(R.string.week5_empty))
                 state.items.forEach { item ->

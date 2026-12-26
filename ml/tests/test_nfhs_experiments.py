@@ -1,5 +1,9 @@
 """Tests for the NFHS experiment code using SYNTHETIC data made in the test.
 Synthetic data only proves the code runs; it says nothing about NFHS results."""
+import hashlib
+import json
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -26,6 +30,26 @@ def synthetic_kr(n=3000, seed=0):
     df.loc[::25, "hw70"] = 9998            # flagged
     df.loc[::40, "hw2"] = 9999             # missing weight
     return df
+
+
+def test_private_stunting_export(tmp_path):
+    pytest.importorskip("shap")
+    from experiments.nfhs import explain_stunting as experiment
+
+    df = synthetic_kr(1000)
+    out = tmp_path / "private"
+    experiment.export(df, out, sample_size=16)
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["experimental"] and manifest["shap_rows"] == 16
+    assert manifest["sha256"] == hashlib.sha256((out / "pipeline.joblib").read_bytes()).hexdigest()
+    values = manifest["mean_absolute_grouped_shap"]
+    assert set(values) == set(dhs_vars.FEATURE_SETS["plus_household"])
+    assert all(np.isfinite(value) and value >= 0 for value in values.values())
+    assert "TreeSHAP" in (out / "summary.md").read_text(encoding="utf-8")
+    with pytest.raises(FileExistsError):
+        experiment.export(df, out)
+    with pytest.raises(ValueError, match="outside the repository"):
+        experiment.export(df, Path(__file__).parent / "private")
 
 
 def test_cleaning_helpers():
@@ -67,7 +91,15 @@ def test_load_kr_reads_only_needed_columns(tmp_path):
 
 def test_screening_experiment_runs_and_report_is_written(tmp_path):
     df = synthetic_kr(3000)
-    results, info = tsm.run_experiment(df, "stunted", n_boot=20)
+    messages = []
+    results, info = tsm.run_experiment(df, "stunted", n_boot=20, folds=2, progress=messages.append)
+    assert "Starting age_sex / logistic" in messages
+    assert messages.count("Fold 1/2 fitting") == len(results)
+    assert sum(msg.startswith("Fold 2/2 complete") for msg in messages) == len(results)
+    assert messages.count("Bootstrap 20/20 (100%)") == len(results)
+    assert "Completed plus_household / random_forest" in messages
+    assert results["cv_auc"].between(0, 1).all()
+    assert results["cv_ap"].between(0, 1).all()
     assert set(results["features"]) == {"age_sex", "child_factors", "plus_household"}
     assert set(results["model"]) == {"logistic", "random_forest"}
     assert results["roc_auc"].between(0, 1).all() and info["n_test"] > 500

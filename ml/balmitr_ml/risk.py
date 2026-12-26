@@ -33,6 +33,17 @@ def assess_risk(assessment, trend=None, follow_up=None, rules=None):
     rules = rules or load_risk_rules()
     follow_up = follow_up or {}
     ind = assessment["indicators"]
+    statuses = {
+        "waz": ("normal", "moderately_underweight", "severely_underweight"),
+        "haz": ("normal", "stunted", "severely_stunted"),
+        "whz": ("normal", "SAM", "MAM", "overweight", "obese"),
+    }
+    if not isinstance(ind, dict) or any(
+        not isinstance(ind.get(key), dict) or "status" not in ind[key]
+        or ind[key]["status"] not in (*allowed, None)
+        for key, allowed in statuses.items()
+    ):
+        return _bad_input("Missing or unsupported indicator status")
     implausible = {w["indicator"] for w in assessment.get("warnings", []) if w["code"] == "IMPLAUSIBLE_VALUE"}
 
     signals, check_measurement, used = set(), bool(implausible), 0

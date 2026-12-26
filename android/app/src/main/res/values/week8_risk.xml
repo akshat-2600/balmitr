@@ -1,0 +1,26 @@
+<resources>
+    <string name="w8_attention">Children needing attention</string>
+    <string name="w8_detail">Risk details</string>
+    <string name="w8_preview">Provisional rules for synthetic records only. Do not use for care decisions.</string>
+    <string name="w8_cached">Saved copy from %1$s. Measurements and consent may have changed.</string>
+    <string name="w8_reload">Refresh</string>
+    <string name="w8_error">Risk data unavailable. Check your connection and centre access.</string>
+    <string name="w8_empty">No matching assessments available.</string>
+    <string name="w8_back">Back</string>
+    <string name="w8_all">All</string>
+    <string name="w8_high">High</string>
+    <string name="w8_watch">Watch</string>
+    <string name="w8_low">Low</string>
+    <string name="w8_unknown">Insufficient information</string>
+    <string name="w8_before">Last measured before %1$s</string>
+    <string name="w8_clear">Clear date</string>
+    <string name="w8_method">Rule-based assessment · %1$s</string>
+    <string name="w8_date">Last measured %1$s</string>
+    <string name="w8_up">↑ Weight increased</string>
+    <string name="w8_down">↓ Weight decreased</string>
+    <string name="w8_steady">→ Weight unchanged</string>
+    <string name="w8_no_trend">Weight trend unavailable</string>
+    <string name="w8_factors">View contributing factors</string>
+    <string name="w8_none">The rules found no contributing factors in the available data.</string>
+    <string name="w8_ml">Experimental ML is unavailable. These results use growth and weight trend rules.</string>
+</resources>
