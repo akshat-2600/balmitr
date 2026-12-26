@@ -1,0 +1,7 @@
+<resources>
+    <string name="care_reminders">Follow-up reminders</string>
+    <string name="care_prompt">Open BalMitr to review your tasks.</string>
+    <string name="care_on">Enable follow-up reminders</string>
+    <string name="care_off">Disable follow-up reminders</string>
+    <string name="care_denied">Allow notifications in settings to receive reminders.</string>
+</resources>

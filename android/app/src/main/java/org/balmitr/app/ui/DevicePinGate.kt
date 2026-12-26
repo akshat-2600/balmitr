@@ -84,6 +84,7 @@ fun DevicePinGate(onBack: () -> Unit) {
                         busy = true
                         scope.launch {
                             try {
+                                org.balmitr.app.data.CareReminders.disable(context.applicationContext)
                                 val revoked = withContext(Dispatchers.IO) { session.signOut() }
                                 childModel.clearSensitiveState()
                                 if (!revoked) Toast.makeText(context, R.string.auth_logout_remote_failure, Toast.LENGTH_LONG).show()

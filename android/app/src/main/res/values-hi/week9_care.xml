@@ -1,0 +1,7 @@
+<resources>
+    <string name="care_reminders">फ़ॉलो-अप रिमाइंडर</string>
+    <string name="care_prompt">अपने कार्य देखने के लिए बालमित्र खोलें।</string>
+    <string name="care_on">फ़ॉलो-अप रिमाइंडर चालू करें</string>
+    <string name="care_off">फ़ॉलो-अप रिमाइंडर बंद करें</string>
+    <string name="care_denied">रिमाइंडर पाने के लिए सेटिंग में सूचनाओं की अनुमति दें।</string>
+</resources>

@@ -94,7 +94,11 @@ SIMPLE_JWT = {
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
 }
-SPECTACULAR_SETTINGS = {"TITLE": "BalMitr API", "VERSION": "0.1.0"}
+SPECTACULAR_SETTINGS = {
+    "TITLE": "BalMitr API",
+    "VERSION": "0.1.0",
+    "ENUM_NAME_OVERRIDES": {"ReferralStatusEnum": "children.care_serializers.REFERRAL_STATUSES"},
+}
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,

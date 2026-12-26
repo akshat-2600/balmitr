@@ -40,3 +40,12 @@ class AuditEvent(models.Model):
     action = models.CharField(max_length=16)
     request_id = models.UUIDField(null=True, blank=True)
     occurred_at = models.DateTimeField(auto_now_add=True)
+
+
+class DeviceToken(models.Model):
+    installation_id = models.UUIDField(primary_key=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="push_devices")
+    token = models.CharField(max_length=4096, editable=False)
+    token_digest = models.CharField(max_length=64, unique=True, editable=False)
+    refreshed_at = models.DateTimeField(auto_now=True)
+    last_reminder_on = models.DateField(null=True, editable=False)

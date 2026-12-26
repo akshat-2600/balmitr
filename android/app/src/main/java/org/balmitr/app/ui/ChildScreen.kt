@@ -72,6 +72,11 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
     val selectedCentre = state.centre
     var showFoods by rememberSaveable { mutableStateOf(false) }
     var showRisk by rememberSaveable { mutableStateOf(false) }
+    var showCare by rememberSaveable { mutableStateOf(false) }
+    if (showCare && selectedScope != null && selectedCentre != null) {
+        CareScreen(model, selectedScope, selectedCentre, null) { showCare = false }
+        return
+    }
     if (showRisk && selectedScope != null && selectedCentre != null) {
         RiskScreen(model, selectedScope, selectedCentre) { showRisk = false }
         return
@@ -139,6 +144,8 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
             if (!registration && state.scope != null && tab == "home") {
                 Text(state.centre?.name ?: stringResource(R.string.design_no_centre_selected), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (selectedCentre != null) {
+                    BalMitrButton(stringResource(R.string.care_tasks), enabled = !state.busy,
+                        onClick = { showCare = true })
                     TextButton(enabled = !state.busy, onClick = { showRisk = true }) {
                         Text(stringResource(R.string.w8_attention))
                     }
@@ -182,6 +189,7 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
                         Text(stringResource(R.string.design_account), style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(R.string.design_account_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(state.centre?.name ?: stringResource(R.string.design_no_centre_selected))
+                        selectedScope?.takeIf { it.role == "aww" }?.let { ReminderToggle(it) }
                         FilledTonalButton(onClick = onChangePin, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.design_change_pin)) }
                     }
                 }
