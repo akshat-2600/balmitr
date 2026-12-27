@@ -33,6 +33,19 @@ class ChildApiTests(TestCase):
     def create_child(self):
         return self.client.post(reverse("child-list"), self.payload, format="json")
 
+    def test_stale_version_cannot_replace_child_or_guardian(self):
+        created = self.create_child()
+        url = reverse("child-detail", args=[created.data["id"]])
+        payload = {k: v for k, v in self.payload.items() if k != "centre_id"}
+        payload.update(version=1, name="First edit")
+        self.assertEqual(self.client.put(url, payload, format="json").status_code, 200)
+        payload.update(name="Stale edit", guardian={"name": "Stale guardian"})
+        self.assertEqual(self.client.put(url, payload, format="json").status_code, 409)
+        current = self.client.get(url).data
+        self.assertEqual(current["name"], "First edit")
+        self.assertEqual(current["guardian"]["name"], "Example Guardian")
+        self.assertEqual(current["version"], 2)
+
     def test_create_and_update_persists_guardian_and_consent(self):
         result = self.create_child()
         self.assertEqual(result.status_code, 201)

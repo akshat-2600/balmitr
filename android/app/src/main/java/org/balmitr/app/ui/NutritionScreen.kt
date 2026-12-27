@@ -125,6 +125,7 @@ internal fun MealScreen(model: ChildViewModel, child: ChildEntity, centre: Centr
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(child.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(centre.name, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            ConnectionNotice()
             when (val reply = status) {
                 MealReply.Loading -> LoadingState()
                 MealReply.Denied, MealReply.Expired -> Text(stringResource(R.string.food_denied))
@@ -275,6 +276,7 @@ internal fun FoodCatalogueScreen(model: ChildViewModel, state: ChildScreenState,
         LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
+                ConnectionNotice()
                 BalMitrLabeledField(query, { query = it.take(100) }, stringResource(R.string.food_search),
                     stringResource(R.string.food_hint))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

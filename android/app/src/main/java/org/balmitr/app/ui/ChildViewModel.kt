@@ -17,6 +17,9 @@ import org.balmitr.app.data.CentreAccessRevokedException
 import org.balmitr.app.data.ChildDraft
 import org.balmitr.app.data.ChildRepository
 import org.balmitr.app.data.ChildScope
+import org.balmitr.app.data.SyncJobs
+import org.balmitr.app.BuildConfig
+import org.balmitr.app.R
 import org.balmitr.app.data.FoodRepository
 import org.balmitr.app.data.RiskRepository
 import org.balmitr.app.data.RiskSnapshot
@@ -63,6 +66,17 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
     private var foodJob: Job? = null
     val state = mutable.asStateFlow()
 
+    init {
+        viewModelScope.launch {
+            SyncJobs.access.collect {
+                val current = mutable.value
+                val scope = current.scope ?: return@collect
+                val centre = current.centre ?: return@collect
+                if (SyncJobs.revoked(scope, centre)) revokeFoodAccess(scope, centre)
+            }
+        }
+    }
+
     internal suspend fun <T> withCare(scope: ChildScope, centre: CentreAccess,
         action: suspend org.balmitr.app.data.CareRepository.() -> T): T {
         fun current() = mutable.value.scope == scope && mutable.value.centre == centre &&
@@ -99,6 +113,8 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
         run {
             val scope = repository.authorize()
             val centre = scope.centres.firstOrNull()
+            if (centre != null) restoreSync(scope, centre)
+            SyncJobs.start(getApplication<Application>())
             ChildScreenState(scope, centre, if (centre == null) emptyList() else repository.cached(scope, centre),
                 if (centre == null) "No centre is assigned to this account." else "")
         }
@@ -106,7 +122,36 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
 
     fun select(centre: CentreAccess) = run {
         val scope = mutable.value.scope ?: throw IllegalStateException("Sign in again.")
+        restoreSync(scope, centre)
         ChildScreenState(scope, centre, repository.cached(scope, centre))
+    }
+
+    private suspend fun restoreSync(scope: ChildScope, centre: CentreAccess) {
+        repository.checkScope(scope, centre)
+        val db = databases.open(BuildConfig.BASE_URL, scope.userId)
+        try {
+            val old = SyncJobs.progress.value[scope.userId to centre.id]
+            if (old?.phase != "running") {
+                val phase = db.syncDao().mark(centre.id, "last_error")?.value ?: "idle"
+                SyncJobs.publish(db, scope, centre, phase)
+            }
+        } finally { db.close() }
+    }
+
+    internal suspend fun refreshAfterSync(scope: ChildScope, centre: CentreAccess) {
+        if (mutable.value.busy) return
+        try {
+            val rows = withContext(Dispatchers.IO) { repository.cached(scope, centre) }
+            val current = mutable.value
+            if (!current.busy && current.scope == scope && current.centre == centre && session.isCurrent(scope.session))
+                mutable.value = current.copy(children = rows)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: CentreAccessRevokedException) {
+            revokeFoodAccess(scope, centre)
+        } catch (_: Exception) {
+            if (!session.isCurrent(scope.session)) revokeFoodAccess(scope, centre)
+        }
     }
 
     fun save(draft: ChildDraft) = run {
@@ -114,23 +159,29 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
         val scope = current.scope ?: throw IllegalStateException("Sign in again.")
         val centre = current.centre ?: throw IllegalStateException("No centre selected.")
         repository.save(scope, centre, draft)
-        current.copy(children = repository.cached(scope, centre), message = "Saved on this device; sync is pending.")
+        current.copy(children = repository.cached(scope, centre), message = getApplication<Application>().getString(R.string.sync_saved))
     }
 
     fun sync() = run {
         val current = mutable.value
         val scope = current.scope ?: throw IllegalStateException("Sign in again.")
         val centre = current.centre ?: throw IllegalStateException("No centre selected.")
-        val count = repository.syncPending(scope, centre)
-        current.copy(children = repository.cached(scope, centre), message = "$count registration(s) synced.")
+        try {
+            repository.syncEngine.run(scope, centre)
+        } catch (e: CentreAccessRevokedException) {
+            throw e
+        } catch (_: java.io.IOException) {
+            SyncJobs.request(getApplication<Application>())
+        }
+        current.copy(children = repository.cached(scope, centre), message = "")
     }
 
     fun fetch() = run {
         val current = mutable.value
         val scope = current.scope ?: throw IllegalStateException("Sign in again.")
         val centre = current.centre ?: throw IllegalStateException("No centre selected.")
-        val count = repository.fetchRemote(scope, centre)
-        current.copy(children = repository.cached(scope, centre), message = "$count new registration(s) loaded.")
+        repository.fetchRemote(scope, centre)
+        current.copy(children = repository.cached(scope, centre), message = getApplication<Application>().getString(R.string.sync_updated))
     }
 
     private fun run(operation: suspend () -> ChildScreenState) {

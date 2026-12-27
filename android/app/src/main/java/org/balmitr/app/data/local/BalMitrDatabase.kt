@@ -169,8 +169,9 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
     }
 }
 
-@Database(entities = [UserEntity::class, CentreEntity::class, ChildEntity::class, GuardianEntity::class, GuardianChildEntity::class, MeasurementEntity::class, GrowthAssessmentEntity::class, GrowthCurveEntity::class, FoodCatalogueEntity::class, FoodItemEntity::class, FoodNutrientEntity::class, RiskEntity::class, CareEntity::class, CareWrite::class], version = 8, exportSchema = false)
+@Database(entities = [UserEntity::class, CentreEntity::class, ChildEntity::class, GuardianEntity::class, GuardianChildEntity::class, MeasurementEntity::class, GrowthAssessmentEntity::class, GrowthCurveEntity::class, FoodCatalogueEntity::class, FoodItemEntity::class, FoodNutrientEntity::class, RiskEntity::class, CareEntity::class, CareWrite::class, SyncMark::class], version = 9, exportSchema = false)
 abstract class BalMitrDatabase : RoomDatabase() {
+    abstract fun syncDao(): SyncDao
     abstract fun careDao(): CareDao
     abstract fun riskDao(): RiskDao
     abstract fun childDao(): ChildDao

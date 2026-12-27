@@ -13,6 +13,14 @@ import retrofit2.http.Tag
 
 /** Raw responses require validation; these calls do not grant offline access. */
 interface ChildApi {
+    @POST("sync/push/")
+    suspend fun syncPush(@Body body: RequestBody, @Tag session: SessionSnapshot): Response<ResponseBody>
+
+    @GET("sync/pull/")
+    suspend fun syncPull(@Query("centre_id") centre: String, @Query("entity_type") kind: String,
+                         @Query("updated_since") since: String?, @Query("cursor") cursor: String?,
+                         @Tag session: SessionSnapshot): Response<ResponseBody>
+
     @GET("centres/{id}/risk/")
     suspend fun risks(@Path("id") id: String, @Query("page") page: Int,
                       @Tag session: SessionSnapshot): Response<ResponseBody>

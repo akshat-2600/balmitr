@@ -58,6 +58,7 @@ private val referralStage = linkedMapOf("created" to R.string.care_created, "ref
 internal fun CareScreen(model: ChildViewModel, scope: ChildScope, centre: CentreAccess, initial: String?,
                         visits: Boolean = false, onBack: () -> Unit) {
     val state by model.state.collectAsState()
+    val progress = centreProgress(scope, centre)
     val children = state.children.filter { it.centreServerId == centre.id && it.serverId != null &&
         it.consentStatus == "recorded" && it.deletedAt == null }.associateBy { it.serverId!! }
     var selected by rememberSaveable(scope.userId, centre.id, initial) { mutableStateOf(initial) }
@@ -89,8 +90,16 @@ internal fun CareScreen(model: ChildViewModel, scope: ChildScope, centre: Centre
             } finally { busy = false }
         }
     }
-    LaunchedEffect(scope, centre) {
-        runAction { records = model.withCare(scope, centre) { cached(scope, centre) } }
+    var loadedRevision by remember(scope, centre) { mutableLongStateOf(-1L) }
+    LaunchedEffect(scope, centre, progress?.revision, busy) {
+        val revision = progress?.revision ?: 0L
+        if (!busy && loadedRevision != revision) {
+            loadedRevision = revision
+            runAction {
+                records = model.withCare(scope, centre) { cached(scope, centre) }
+                outcome = null
+            }
+        }
     }
     fun save(previous: CareEntity?, changes: Map<String, String>) {
         val target = child ?: return
@@ -153,20 +162,7 @@ internal fun CareScreen(model: ChildViewModel, scope: ChildScope, centre: Centre
                         }
                     }
                 }
-                OutlinedButton(onClick = {
-                    runAction {
-                        outcome = null
-                        try {
-                            records = model.withCare(scope, centre) { sync(scope, centre) }
-                        } finally {
-                            model.refreshCareChildren(scope, centre)
-                            records = model.withCare(scope, centre) { cached(scope, centre) }
-                        }
-                        notice = R.string.care_synced
-                    }
-                }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(stringResource(if (worker) R.string.care_sync else R.string.design_refresh))
-                }
+                SyncPanel(progress, currentLink(), busy || state.busy, model::sync)
                 if (worker && child != null) {
                     BalMitrButton(stringResource(R.string.care_add), {
                         edit = null; notice = 0; form = true
@@ -181,10 +177,12 @@ internal fun CareScreen(model: ChildViewModel, scope: ChildScope, centre: Centre
             items(rows, key = { it.id }) { row ->
                 val data = JSONObject(row.fields)
                 val stage = data.optString("status")
-                val editable = worker && child != null && !busy
-                BalMitrCard(if (child == null) children.getValue(row.childId).name else
-                    stringResource(if (row.pending) R.string.design_status_pending else R.string.design_status_synced)) {
+                val stream = org.balmitr.app.data.careStreams.entries.single { it.value == kind }.key
+                val status = progress.recordStatus(stream, row.id, row.pending)
+                val editable = worker && child != null && !busy && status != RecordStatus.FAILED
+                BalMitrCard(children.getValue(row.childId).name) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SyncBadge(status)
                         if (kind == CareKind.TASK) {
                             val bucket = taskFilter(row.dueOn, today)
                             Text(stringResource(bucket.label), color = if (bucket == TaskFilter.OVERDUE)

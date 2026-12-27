@@ -1,16 +1,11 @@
 from django.utils import timezone
 from rest_framework import serializers
-from rest_framework.exceptions import APIException
 
 from .care_service import valid_transition
 from .models import FollowUpTask, HomeVisit, Intervention, Referral
+from .sync_metadata import require_version
 
 REFERRAL_STATUSES = Referral.Status.choices
-
-
-class Conflict(APIException):
-    status_code = 409
-    default_detail = "Record changed or identifier already used. Refresh before retrying."
 
 
 class CareSerializer(serializers.ModelSerializer):
@@ -40,8 +35,7 @@ class CareSerializer(serializers.ModelSerializer):
         if self.instance is not None:
             if "version" not in attrs or len(attrs) < 2:
                 raise serializers.ValidationError("Supply version and at least one update.")
-            if attrs.pop("version") != self.instance.version:
-                raise Conflict()
+            require_version(self.instance, attrs.pop("version"))
         child = self.context["child"]
         for field in ("due_on", "completed_on", "visited_on", "occurred_on"):
             day = attrs.get(field)

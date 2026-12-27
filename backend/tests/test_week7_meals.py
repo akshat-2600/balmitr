@@ -5,6 +5,7 @@ from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import skipUnless
+from uuid import uuid4
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -67,6 +68,36 @@ class MealTests(TestCase):
 
     def submit(self, **changes):
         return self.client.post(self.url, self.data | changes, format="json")
+
+    @skipUnless(find_spec("balmitr_ml"), "Requires the growth Docker image")
+    def test_synced_visit_replaces_meal_context_and_requires_fresh_confirmation(self):
+        yesterday = timezone.localdate() - timedelta(days=1)
+        self.measurement.measurement_date = yesterday
+        self.measurement.save()
+        self.assessment.measurement_date = yesterday
+        self.assessment.result["age_days"] = 499
+        self.assessment.save()
+        old = self.client.get(self.url).data["context"]
+        previous = self.submit(context=old).data["receipt"]
+        operation = {
+            "operation_id": str(uuid4()), "entity_client_uuid": str(uuid4()),
+            "operation_type": "CREATE", "entity_type": "measurement", "payload_version": 1,
+            "child_id": str(self.child.pk),
+            "payload": {"measurement_date": str(timezone.localdate()), "weight_kg": "10.00",
+                        "length_height_cm": "80.00", "position": "lying", "oedema": False},
+        }
+        with self.settings(GROWTH_ASSESSMENT_ENABLED=True, RISK_PREVIEW_ENABLED=False):
+            response = self.client.post(reverse("sync-push"), {
+                "centre_id": str(self.child.centre_id), "operations": [operation],
+            }, format="json")
+        result = response.data["results"][0]
+        self.assertEqual(result["derived"]["recommendations"], "confirmation_required")
+        self.assertEqual(self.submit(context=old).status_code, 409)
+        current = self.client.get(self.url).data["context"]
+        fresh = self.submit(context=current)
+        self.assertEqual(fresh.status_code, 200)
+        self.assertNotEqual(fresh.data["receipt"], previous)
+        self.assertEqual([row["name"] for row in fresh.data["picks"]], ["one"])
 
     def test_setup_checks_reviewed_rules_separately_from_foods(self):
         output = StringIO()

@@ -81,13 +81,17 @@ fun BalMitrCard(title: String, modifier: Modifier = Modifier, content: @Composab
     }
 }
 
-@Composable fun BalMitrChildListItem(name: String, subtitle: String) {
+@Composable fun BalMitrChildListItem(name: String, subtitle: String, badge: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(40.dp)) {
             Box(contentAlignment = Alignment.Center) { Text(name.trim().split(Regex("\\s+")).take(2).mapNotNull { it.firstOrNull()?.uppercase() }.joinToString("").ifEmpty { "?" }, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold) }
         }
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) { Text(name, style = MaterialTheme.typography.titleMedium); Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(name, style = MaterialTheme.typography.titleMedium)
+            if (subtitle.isNotEmpty()) Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            badge?.invoke()
+        }
     }
 }
 

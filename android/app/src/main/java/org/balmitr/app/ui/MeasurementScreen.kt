@@ -33,6 +33,8 @@ internal fun measurementInputReady(draft: MeasurementDraft, birth: String, oedem
 fun MeasurementScreen(scope: ChildScope, centre: CentreAccess, child: ChildEntity, childModel: ChildViewModel, onBack: () -> Unit,
                       model: MeasurementViewModel = viewModel()) {
     val state by model.state.collectAsState()
+    val workspace by childModel.state.collectAsState()
+    val progress = centreProgress(scope, centre)
     var entering by rememberSaveable(child.clientUuid) { mutableStateOf(false) }
     var profileTab by rememberSaveable(child.clientUuid) { mutableStateOf("overview") }
     var date by rememberSaveable(child.clientUuid) { mutableStateOf("") }
@@ -45,7 +47,15 @@ fun MeasurementScreen(scope: ChildScope, centre: CentreAccess, child: ChildEntit
     var awaitingSave by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val canWrite = scope.role in setOf("aww", "admin") && child.consentStatus == "recorded"
-    LaunchedEffect(child.clientUuid, scope.userId, centre.id) { model.clear(); model.load(scope, centre, child.clientUuid) }
+    var loadedRevision by remember(scope, centre, child.clientUuid) { mutableLongStateOf(-1L) }
+    LaunchedEffect(scope, centre, child.clientUuid, progress?.revision, state.busy) {
+        val revision = progress?.revision ?: 0L
+        if (loadedRevision == -1L) model.clear()
+        if (loadedRevision != revision && (loadedRevision == -1L || !state.busy)) {
+            loadedRevision = revision
+            model.load(scope, centre, child.clientUuid)
+        }
+    }
     DisposableEffect(model) { onDispose { model.clear() } }
     LaunchedEffect(state.message) {
         if (awaitingSave && state.message == MeasurementMessage.SAVED) {
@@ -83,9 +93,14 @@ fun MeasurementScreen(scope: ChildScope, centre: CentreAccess, child: ChildEntit
             }), style = MaterialTheme.typography.headlineMedium)
             Text(child.name, style = MaterialTheme.typography.titleMedium)
             Text(centre.name, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (entering) ConnectionNotice()
+            else {
+                SyncBadge(progress.recordStatus("child", child.clientUuid, child.syncStatus == "PENDING"))
+                SyncPanel(progress, currentLink(), state.busy || workspace.busy, childModel::sync)
+            }
             if (state.busy) CircularProgressIndicator(Modifier.size(24.dp))
             if (state.message != MeasurementMessage.NONE) Text(stringResource(when (state.message) {
-                MeasurementMessage.SAVED -> R.string.week5_saved_pending
+                MeasurementMessage.SAVED -> R.string.sync_saved
                 MeasurementMessage.SYNCED -> R.string.week5_synced
                 MeasurementMessage.REFRESHED -> R.string.week5_refreshed
                 else -> R.string.week5_failure
@@ -149,14 +164,13 @@ fun MeasurementScreen(scope: ChildScope, centre: CentreAccess, child: ChildEntit
                     OutlinedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {
                         Text(item.measurementDate, style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(R.string.week5_values, item.weightKg, item.lengthHeightCm))
-                        Text(stringResource(if (item.syncStatus == "PENDING") R.string.design_status_pending else R.string.design_status_synced))
+                        SyncBadge(progress.recordStatus("measurement", item.clientUuid, item.syncStatus == "PENDING"))
                     } }
                 }
                 Text(stringResource(R.string.week5_assessment_pending), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (canWrite) BalMitrButton(stringResource(R.string.week5_record), enabled = !state.busy, onClick = { entering = true })
                 else if (scope.role in setOf("aww", "admin")) Text(stringResource(R.string.week5_consent_required))
                 OutlinedButton(onClick = { model.fetch(scope, centre, child.clientUuid) }, enabled = !state.busy && child.serverId != null, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.week5_refresh)) }
-                if (canWrite) OutlinedButton(onClick = { model.sync(scope, centre, child.clientUuid) }, enabled = !state.busy && child.serverId != null, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.week5_upload)) }
                 if (child.serverId == null) Text(stringResource(R.string.week5_child_pending))
                 } else {
                     Text(stringResource(if (child.serverId == null) R.string.week5_child_pending

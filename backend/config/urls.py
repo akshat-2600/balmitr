@@ -13,6 +13,7 @@ from children.growth_views import ReferenceCurvesView
 from children.recommendation_views import RecommendationFeedbackView, RecommendationView
 from foods.views import FoodCatalogueView
 from children.risk_views import ChildRiskView, CentreRiskView
+from children.sync_views import SyncPullView, SyncPushView
 
 router = DefaultRouter()
 router.register("centres", CentreViewSet, basename="centre")
@@ -24,6 +25,8 @@ router.register("interventions", InterventionViewSet, basename="intervention")
 router.register("referrals", ReferralViewSet, basename="referral")
 
 urlpatterns = [
+    path("api/v1/sync/push/", SyncPushView.as_view(), name="sync-push"),
+    path("api/v1/sync/pull/", SyncPullView.as_view(), name="sync-pull"),
     path("api/v1/devices/<uuid:installation_id>/", DeviceView.as_view(), name="push-device"),
     path("api/v1/children/<uuid:child_id>/risk/", ChildRiskView.as_view(), name="child-risk"),
     path("api/v1/centres/<uuid:centre_id>/risk/", CentreRiskView.as_view(), name="centre-risk"),

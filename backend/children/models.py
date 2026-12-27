@@ -97,7 +97,10 @@ class Measurement(models.Model):
     deleted_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        indexes = [models.Index(fields=["child", "measurement_date", "id"], name="measurement_history_idx")]
+        indexes = [
+            models.Index(fields=["child", "measurement_date", "id"], name="measurement_history_idx"),
+            models.Index(fields=["updated_at", "id"], name="measurement_delta_idx"),
+        ]
         constraints = [
             models.CheckConstraint(condition=models.Q(weight_kg__gt=0), name="measurement_weight_positive"),
             models.CheckConstraint(condition=models.Q(length_height_cm__gt=0), name="measurement_height_positive"),
@@ -159,9 +162,16 @@ class CareRecord(models.Model):
     version = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    @property
+    def client_uuid(self):
+        # Week 9 clients already allocate the primary UUID before uploading.
+        return self.pk
 
     class Meta:
         abstract = True
+        indexes = [models.Index(fields=["updated_at", "id"], name="%(class)s_delta_idx")]
 
 
 class FollowUpTask(CareRecord):
@@ -195,3 +205,17 @@ class Referral(CareRecord):
     reason = models.CharField(max_length=300)
     destination = models.CharField(max_length=200)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.CREATED)
+
+
+class SyncReceipt(models.Model):
+    """No raw requests, personal fields or provider errors in the replay ledger."""
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    operation_id = models.UUIDField()
+    fingerprint = models.CharField(max_length=64)
+    outcome = models.JSONField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["actor", "operation_id"], name="unique_actor_sync_op"),
+        ]

@@ -6,11 +6,11 @@ import java.security.MessageDigest
 
 /** The caller must obtain the user ID from the authenticated backend profile. */
 class AccountDatabaseFactory(context: Context) {
-    private val appContext = context.applicationContext
+    internal val appContext = context.applicationContext
 
     fun open(backend: String, userId: String): BalMitrDatabase =
         Room.databaseBuilder(appContext, BalMitrDatabase::class.java, databaseName(backend, userId))
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8).build()
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9).build()
 
     companion object {
         internal fun databaseName(backend: String, userId: String): String {

@@ -86,6 +86,7 @@ internal fun RiskScreen(model: ChildViewModel, scope: ChildScope, centre: Centre
             Text(stringResource(if (selected == null) R.string.w8_attention else R.string.w8_detail),
                 Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
             Text(centre.name, style = MaterialTheme.typography.titleMedium)
+            ConnectionNotice()
             Text(stringResource(R.string.w8_preview), color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (data?.cached == true) {
                 Text(stringResource(R.string.w8_cached,

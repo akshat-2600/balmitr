@@ -86,7 +86,10 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
-    "DEFAULT_THROTTLE_RATES": {"login": "10/minute", "refresh": "30/minute", "firebase": "10/minute"},
+    "DEFAULT_THROTTLE_RATES": {
+        "login": "10/minute", "refresh": "30/minute", "firebase": "10/minute",
+        "sync_push": "30/minute", "sync_pull": "120/minute",
+    },
 }
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
@@ -105,6 +108,6 @@ LOGGING = {
     "handlers": {"request_correlation": {"class": "logging.StreamHandler"}},
     "loggers": {
         name: {"handlers": ["request_correlation"], "level": "INFO", "propagate": False}
-        for name in ("config.middleware", "children.risk_service")
+        for name in ("config.middleware", "children.risk_service", "children.sync_views")
     },
 }

@@ -5,6 +5,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 
 from accounts.models import AuditEvent
 from .models import Child, ConsentEvent, Guardian, GuardianChild
+from .sync_metadata import require_version
 
 
 def register_child(*, centre, actor, data, request_id=None):
@@ -45,6 +46,8 @@ def update_child(*, child, actor, data, request_id=None):
     child = Child.objects.select_for_update().get(pk=child.pk)
     if child.deleted_at is not None:
         raise NotFound()
+    if "version" in data:
+        require_version(child, data["version"])
     if data["client_uuid"] != child.client_uuid:
         raise ValidationError({"client_uuid": "The operation ID cannot be changed."})
     consent = data["consent"]

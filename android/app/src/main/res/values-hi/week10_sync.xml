@@ -1,0 +1,18 @@
+<resources>
+    <string name="sync_title">केंद्र का सिंक</string>
+    <string name="sync_offline">ऑफ़लाइन हैं। कनेक्शन लौटने पर सेव किए गए बदलाव सिंक होंगे।</string>
+    <string name="sync_limited">कनेक्शन कमज़ोर है। सिंक में ज़्यादा समय लग सकता है।</string>
+    <string name="sync_running">सिंक हो रहा है…</string>
+    <string name="sync_failed">सिंक विफल</string>
+    <string name="sync_pending_count">लंबित · %1$d</string>
+    <string name="sync_failed_count">विफल · %1$d</string>
+    <string name="sync_now">अभी सिंक करें</string>
+    <string name="sync_never">अभी तक सिंक पूरा नहीं हुआ</string>
+    <string name="sync_last">पिछला सफल सिंक · %1$s</string>
+    <string name="sync_retry">सिंक रुक गया। सेव किए गए बदलाव इस डिवाइस पर हैं। कनेक्शन मिलने पर फिर कोशिश करें।</string>
+    <string name="sync_conflict">दूसरे डिवाइस पर रिकॉर्ड बदल गया है। आपका ड्राफ़्ट सेव है। बदलाव करने से पहले नए रिकॉर्ड से मिलान करें।</string>
+    <string name="sync_review">ड्राफ़्ट सेव है। सुधार भेजने से पहले सुपरवाइज़र से जानकारी जाँच लें।</string>
+    <string name="sync_denied">सुपरवाइज़र से केंद्र की अनुमति और सहमति की जाँच कराएँ। बदलाव अपलोड नहीं हुए हैं।</string>
+    <string name="sync_saved">इस डिवाइस पर सेव हुआ।</string>
+    <string name="sync_updated">केंद्र के रिकॉर्ड अपडेट हो गए।</string>
+</resources>
