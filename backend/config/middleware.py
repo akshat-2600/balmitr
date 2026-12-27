@@ -14,5 +14,15 @@ class RequestIdMiddleware:
         request.request_id = uuid.uuid4()
         response = self.get_response(request)
         response["X-Request-ID"] = str(request.request_id)
+        if request.path_info.startswith("/api/v1/"):
+            response["X-API-Version"] = "1"
+            if response.status_code >= 400:
+                # Keep existing field errors, localized messages and domain codes intact.
+                response["X-Error-Code"] = {
+                    400: "invalid_request", 401: "authentication_required", 403: "access_denied",
+                    404: "not_found", 405: "method_not_allowed", 406: "not_acceptable",
+                    409: "conflict", 413: "payload_too_large", 415: "unsupported_media_type",
+                    429: "rate_limited", 503: "service_unavailable",
+                }.get(response.status_code, "server_error" if response.status_code >= 500 else "request_error")
         logger.info("request_id=%s method=%s status=%s", request.request_id, request.method, response.status_code)
         return response

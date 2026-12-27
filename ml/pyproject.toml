@@ -4,9 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "balmitr_ml"
-version = "0.1.0"
+dynamic = ["version"]
 description = "BalMitr growth calculator and risk rules (WHO based)"
 requires-python = ">=3.10"
+
+[tool.setuptools.dynamic]
+version = {attr = "balmitr_ml._version.__version__"}
 
 [tool.setuptools.packages.find]
 include = ["balmitr_ml*"]

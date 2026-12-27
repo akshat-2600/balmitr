@@ -69,6 +69,13 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
     LaunchedEffect(model) { model.load() }
     val selectedChild = state.children.firstOrNull { it.clientUuid == selectedChildId }
     val selectedScope = state.scope
+    val reminder by org.balmitr.app.data.CareReminders.destination.collectAsState()
+    LaunchedEffect(reminder, selectedScope) {
+        if (selectedScope != null && reminder != null &&
+            !canOpenTasks(reminder, selectedScope.userId, selectedScope.role)) {
+            org.balmitr.app.data.CareReminders.consume()
+        }
+    }
     if (selectedScope?.role == "caregiver") {
         FamilyScreen(model, selectedScope, onChangePin, onSignOut)
         return
@@ -93,6 +100,40 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
     }
     var showRisk by rememberSaveable { mutableStateOf(false) }
     var showCare by rememberSaveable { mutableStateOf(false) }
+    var choosing by remember { mutableStateOf(false) }
+    var target by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(reminder, selectedScope, state.busy, registration, target, selectedCentre) {
+        val scope = selectedScope ?: return@LaunchedEffect
+        if (state.busy || registration || !canOpenTasks(reminder, scope.userId, scope.role)) return@LaunchedEffect
+        if (target == null && scope.centres.size > 1) {
+            choosing = true
+            return@LaunchedEffect
+        }
+        if (selectedCentre != null && (target == null || selectedCentre.id == target)) {
+            model.sync()
+            showRisk = false
+            showFoods = false
+            showCare = true
+        }
+        target = null
+        org.balmitr.app.data.CareReminders.consume()
+    }
+    if (choosing && selectedScope != null && canOpenTasks(reminder, selectedScope.userId, selectedScope.role)) {
+        val dismiss = { choosing = false; org.balmitr.app.data.CareReminders.consume() }
+        AlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(R.string.care_tasks)) },
+            text = {
+                androidx.compose.foundation.lazy.LazyColumn {
+                    items(selectedScope.centres.size) { index ->
+                        val centre = selectedScope.centres[index]
+                        TextButton(enabled = !state.busy, onClick = {
+                            choosing = false
+                            target = centre.id
+                            if (selectedCentre != centre) model.select(centre)
+                        }) { Text(centre.name) }
+                    }
+                }
+            }, confirmButton = { TextButton(dismiss) { Text(stringResource(R.string.design_cancel)) } })
+    }
     if (showCare && selectedScope != null && selectedCentre != null) {
         CareScreen(model, selectedScope, selectedCentre, null) { showCare = false }
         return
@@ -122,6 +163,7 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
         }
     }
     fun backFromRegistration() { if (registrationStep > 1) { registrationStep--; validationError = null } else { discardDestination = null; showDiscard = true } }
+    BackHandler(enabled = !registration && tab != "home") { tab = "home" }
     BackHandler(enabled = registration) { backFromRegistration() }
     if (showDiscard) AlertDialog(
         onDismissRequest = { showDiscard = false }, title = { Text(stringResource(R.string.design_discard_title)) },
@@ -158,7 +200,7 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
             }
             if (state.scope == null && !state.busy && state.message.isNotBlank()) {
                 Text(stringResource(R.string.design_permission_title), style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = onBack) { Text(stringResource(R.string.design_account_signout)) }
+                TextButton(onClick = onSignOut) { Text(stringResource(R.string.design_account_signout)) }
                 TextButton(onClick = { model.load() }) { Text(stringResource(R.string.retry)) }
             }
             if (!registration && tab == "children") state.scope?.centres?.forEach { centre ->
@@ -201,7 +243,9 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
                         BalMitrQuickAction(stringResource(R.string.design_child_records), "▤", true, { tab = "children" }, Modifier.weight(1f))
                     }
                     Text(stringResource(R.string.design_child_records), style = MaterialTheme.typography.titleMedium)
-                    if (state.children.isEmpty()) Text(stringResource(R.string.design_empty_children)) else Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                    if (state.children.isEmpty()) {
+                        if (!state.busy && selectedCentre != null) Text(stringResource(R.string.design_empty_children))
+                    } else Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                         state.children.take(3).forEach { child ->
                             BalMitrChildListItem(child.name, "") {
                                 SyncBadge(progress.recordStatus("child", child.clientUuid, child.syncStatus == "PENDING"))
@@ -235,7 +279,7 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
                     it.clientUuid.contains(search.trim(), ignoreCase = true) || it.serverId?.contains(search.trim(), ignoreCase = true) == true }
                 val lastPage = ((matching.size - 1).coerceAtLeast(0)) / 25
                 val currentPage = childPage.coerceIn(0, lastPage)
-                if (matching.isEmpty()) Text(stringResource(if (search.isBlank()) R.string.design_empty_children else R.string.design_no_matching))
+                if (matching.isEmpty() && !state.busy) Text(stringResource(if (search.isBlank()) R.string.design_empty_children else R.string.design_no_matching))
                 else Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                     matching.drop(currentPage * 25).take(25).forEachIndexed { index, child ->
                         if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

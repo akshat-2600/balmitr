@@ -87,8 +87,8 @@ class ReminderTests(TestCase):
         send.assert_called_once()
         message = send.call_args.args[0]
         self.assertEqual(message.token, self.token)
-        self.assertEqual(message.notification.body, "Open BalMitr to review your tasks.")
-        self.assertFalse(message.data)
+        self.assertIsNone(message.notification)
+        self.assertEqual(message.data, {"route": "follow_up"})
         self.assertNotIn(self.token, output.getvalue())
         self.assertEqual(send.call_args.kwargs["app"], "test-app")
         self.assertEqual(dispatch(self.now + timedelta(days=1), self.today + timedelta(days=1),

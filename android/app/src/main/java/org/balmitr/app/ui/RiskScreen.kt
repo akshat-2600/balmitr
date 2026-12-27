@@ -53,7 +53,8 @@ internal fun RiskScreen(model: ChildViewModel, scope: ChildScope, centre: Centre
     var snapshot by remember(scope, centre, attempt) { mutableStateOf<RiskSnapshot?>(null) }
     var failed by remember(scope, centre, attempt) { mutableStateOf(false) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(scope, centre, attempt, lifecycle) {
+    val revision = centreProgress(scope, centre)?.revision
+    LaunchedEffect(scope, centre, attempt, lifecycle, revision) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             try {
                 while (true) {

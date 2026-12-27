@@ -1,0 +1,45 @@
+auth/login/ POST
+auth/firebase/ POST
+auth/logout/ POST
+auth/refresh/ POST
+users/me/ GET
+centres/ GET POST
+centres/{id}/ GET PUT PATCH DELETE
+centre-assignments/ GET POST
+centre-assignments/{id}/ DELETE
+children/ GET POST
+children/deleted/ GET
+children/{id}/ GET PUT DELETE
+children/{id}/consent-history/ GET
+children/{id}/measurements/ GET POST
+children/{id}/measurements/{id}/ GET PUT DELETE
+children/{id}/growth-history/ GET
+children/{id}/assessment-history/ GET
+children/{id}/growth-trend/ GET
+growth/reference-curves/ GET
+foods/catalogue/ GET
+children/{id}/recommendations/ GET POST
+children/{id}/recommendations/feedback/ POST
+centres/{id}/risk/ GET
+children/{id}/risk/ GET
+devices/{id}/ PUT DELETE
+sync/push/ POST
+sync/pull/ GET
+children/{id}/caregiver-link/ POST DELETE
+caregiver/redeem/ POST
+caregiver/children/ GET
+caregiver/guidance/ GET
+analytics/centres/ GET
+analytics/export/ GET
+reports/ POST
+reports/{id}/ GET
+reports/{id}/download/ GET
+follow-up-tasks/ GET POST
+follow-up-tasks/{id}/ GET PATCH
+home-visits/ GET POST
+home-visits/{id}/ GET PATCH
+referrals/ GET POST
+referrals/{id}/ GET PATCH
+interventions/ GET POST
+interventions/{id}/ GET PATCH
+interventions/{id}/outcome/ GET

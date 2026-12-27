@@ -14,8 +14,14 @@ class MainActivity : ComponentActivity() {
         super.attachBaseContext(org.balmitr.app.data.Language.localized(base))
     }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        org.balmitr.app.data.CareReminders.accept(this, intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) org.balmitr.app.data.CareReminders.accept(this, intent)
         // Keep child information out of screenshots and recent-app previews.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         setContent { BalMitrTheme { BalMitrApp() } }

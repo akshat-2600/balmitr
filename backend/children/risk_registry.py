@@ -1,5 +1,6 @@
 """Offline shadow evaluation only. Never load a user-supplied pickle or path."""
 import json
+import math
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -25,7 +26,7 @@ def shadow_level(version, history):
     try:
         indicators = history[-1][1]["indicators"]
         features = [indicators[key]["z"] for key in ("waz", "haz", "whz")]
-        if not all(type(value) in (float, int) for value in features):
+        if not all(type(value) in (float, int) and math.isfinite(value) for value in features):
             return "unavailable"
         completed = subprocess.run(
             [sys.executable, "-I", str(Path(__file__).with_name("risk_worker.py")),
@@ -34,5 +35,5 @@ def shadow_level(version, history):
             timeout=2, check=True)
         level = completed.stdout.strip()
         return level if level in ("high", "watch", "low") else "unavailable"
-    except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError):
+    except (IndexError, KeyError, TypeError, ValueError, OverflowError, OSError, subprocess.SubprocessError):
         return "unavailable"

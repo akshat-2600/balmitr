@@ -34,6 +34,47 @@ import java.util.concurrent.TimeUnit
 
 object CareReminders {
     private const val LOCAL = "follow-up-local"
+    private const val ACTION = "org.balmitr.app.OPEN_TASKS"
+    private val pending = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    internal val destination: kotlinx.coroutines.flow.StateFlow<String?> = pending
+
+    internal fun accept(context: Context, intent: Intent) {
+        if (intent.action != ACTION) return
+        val saved = prefs(context)
+        val nonce = intent.getStringExtra("reminder") ?: return
+        intent.removeExtra("reminder")
+        if (nonce == saved.getString("nonce", null) && SessionManager.get(context).hasSession()) {
+            pending.value = saved.getString("owner", null)
+        }
+    }
+
+    internal fun consume() { pending.value = null }
+
+    @Synchronized
+    internal fun notifyDue(ctx: Context, owner: String) {
+        val saved = prefs(ctx)
+        if (!enabled(ctx, owner) || !SessionManager.get(ctx).hasSession()) return
+        val today = careDateFormat().format(Date())
+        if (saved.getString("shown", null) == today) return
+        val nonce = saved.getString("nonce", null) ?: UUID.randomUUID().toString().also {
+            saved.edit().putString("nonce", it).apply()
+        }
+        val manager = NotificationManagerCompat.from(ctx)
+        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(
+            CareReminders.CHANNEL, ctx.getString(R.string.care_reminders), NotificationManager.IMPORTANCE_DEFAULT))
+        if ((Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED) && manager.areNotificationsEnabled()) {
+            val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java)
+                .setAction(ACTION).putExtra("reminder", nonce)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            manager.notify(901, NotificationCompat.Builder(ctx, CareReminders.CHANNEL)
+                .setSmallIcon(android.R.drawable.ic_popup_reminder)
+                .setContentTitle(ctx.getString(R.string.app_name)).setContentText(ctx.getString(R.string.care_prompt))
+                .setAutoCancel(true).setContentIntent(open).build())
+            saved.edit().putString("shown", today).apply()
+        }
+    }
     private const val REMOTE = "follow-up-registration"
     internal const val CHANNEL = "balmitr-care"
     internal fun prefs(context: Context) = context.getSharedPreferences("care_reminders", Context.MODE_PRIVATE)
@@ -42,6 +83,11 @@ object CareReminders {
     fun enable(context: Context, scope: ChildScope) {
         if (scope.role != "aww" || !SessionManager.get(context).isCurrent(scope.session)) return
         val saved = prefs(context)
+        if (!enabled(context, scope.userId)) {
+            consume()
+            NotificationManagerCompat.from(context).cancel(901)
+            saved.edit().remove("shown").remove("nonce").apply()
+        }
         saved.edit().putString("owner", scope.userId)
             .putStringSet("centres", scope.centres.map { it.id }.toSet())
             .putString("installation", saved.getString("installation", null) ?: UUID.randomUUID().toString())
@@ -67,7 +113,8 @@ object CareReminders {
         if (!saved.contains("owner")) return@withContext
         val installation = saved.getString("installation", null) ?: return@withContext
         val session = SessionManager.get(context).snapshot()
-        saved.edit().remove("owner").remove("centres").remove("shown").apply()
+        consume()
+        saved.edit().remove("owner").remove("centres").remove("shown").remove("nonce").apply()
         val manager = WorkManager.getInstance(context)
         for (name in listOf(LOCAL, REMOTE, "care-refresh")) manager.cancelUniqueWork(name)
         NotificationManagerCompat.from(context).cancel(901)
@@ -88,6 +135,12 @@ object CareReminders {
 
 class CareMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) = CareReminders.refresh(applicationContext)
+
+    override fun onMessageReceived(message: com.google.firebase.messaging.RemoteMessage) {
+        if (!isTaskReminder(message.data)) return
+        val owner = CareReminders.prefs(applicationContext).getString("owner", null) ?: return
+        CareReminders.notifyDue(applicationContext, owner)
+    }
 }
 
 class DeviceWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -149,19 +202,7 @@ class LocalReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         } finally { db.close() }
         if (!due || !session.isCurrent(snapshot) || !CareReminders.enabled(ctx, owner))
             return@withContext Result.success()
-        val manager = NotificationManagerCompat.from(ctx)
-        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(
-            CareReminders.CHANNEL, ctx.getString(R.string.care_reminders), NotificationManager.IMPORTANCE_DEFAULT))
-        if ((Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED) && manager.areNotificationsEnabled()) {
-            val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            manager.notify(901, NotificationCompat.Builder(ctx, CareReminders.CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_popup_reminder)
-                .setContentTitle(ctx.getString(R.string.app_name)).setContentText(ctx.getString(R.string.care_prompt))
-                .setAutoCancel(true).setContentIntent(open).build())
-            saved.edit().putString("shown", today).apply()
-        }
+        CareReminders.notifyDue(ctx, owner)
         Result.success()
     }
 }
