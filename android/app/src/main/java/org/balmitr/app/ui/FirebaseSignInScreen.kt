@@ -74,7 +74,7 @@ fun FirebaseSignInScreen(onOpenCentres: () -> Unit = {}) {
         val user = auth.currentUser
         if (user == null) {
             busy = false
-            message = "Firebase sign-in failed. Please try again."
+            message = context.getString(R.string.w11_auth_firebase)
             return
         }
         user.getIdToken(true).addOnCompleteListener { task ->
@@ -82,14 +82,14 @@ fun FirebaseSignInScreen(onOpenCentres: () -> Unit = {}) {
             if (!task.isSuccessful || idToken.isNullOrEmpty()) {
                 auth.signOut()
                 busy = false
-                message = "Could not obtain a Firebase token."
+                message = context.getString(R.string.w11_auth_token)
                 return@addOnCompleteListener
             }
             scope.launch {
                 message = try {
-                    withContext(Dispatchers.IO) { exchangeFirebaseToken(idToken, session) }
+                    withContext(Dispatchers.IO) { exchangeFirebaseToken(context, idToken, session) }
                 } catch (_: Exception) {
-                    "Could not reach the BalMitr backend. Check its address and network connection."
+                    context.getString(R.string.w11_auth_connection)
                 } finally {
                     auth.signOut()
                     busy = false
@@ -104,7 +104,7 @@ fun FirebaseSignInScreen(onOpenCentres: () -> Unit = {}) {
             if (task.isSuccessful) exchangeFirebaseUser()
             else {
                 busy = false
-                message = phoneVerificationError(task.exception)
+                message = phoneVerificationError(context, task.exception)
             }
         }
     }
@@ -119,13 +119,13 @@ fun FirebaseSignInScreen(onOpenCentres: () -> Unit = {}) {
         override fun onVerificationFailed(error: FirebaseException) {
             verificationRequested = false
             busy = false
-            message = phoneVerificationError(error)
+            message = phoneVerificationError(context, error)
         }
 
         override fun onCodeSent(id: String, token: PhoneAuthProvider.ForceResendingToken) {
             verificationId = id
             busy = false
-            message = "Enter the verification code. Test numbers use the code configured in Firebase."
+            message = context.getString(R.string.w11_auth_enter_code)
         }
 
         override fun onCodeAutoRetrievalTimeOut(id: String) {
@@ -139,7 +139,7 @@ fun FirebaseSignInScreen(onOpenCentres: () -> Unit = {}) {
         if (activity == null) {
             verificationRequested = false
             busy = false
-            message = "Phone verification needs an active screen. Reopen the app and try again."
+            message = context.getString(R.string.w11_auth_screen)
             return
         }
         try {
@@ -153,7 +153,7 @@ fun FirebaseSignInScreen(onOpenCentres: () -> Unit = {}) {
         } catch (_: IllegalArgumentException) {
             verificationRequested = false
             busy = false
-            message = "Phone verification could not start. Check the number and try again."
+            message = context.getString(R.string.w11_auth_phone_start)
         }
     }
 
@@ -185,16 +185,16 @@ fun FirebaseSignInScreen(onOpenCentres: () -> Unit = {}) {
             if (!configured) Text(stringResource(R.string.auth_not_configured))
             if (signedIn) {
                 Text(stringResource(R.string.auth_signed_in))
-                Button(enabled = !busy, onClick = onOpenCentres) { Text(stringResource(R.string.auth_open_centres)) }
+                Button(enabled = !busy, onClick = onOpenCentres) { Text(stringResource(R.string.w11_workspace)) }
                 Button(enabled = !busy, onClick = {
                     busy = true
                     scope.launch {
                         message = try {
                             org.balmitr.app.data.CareReminders.disable(context.applicationContext)
                             val revoked = withContext(Dispatchers.IO) { session.signOut() }
-                            if (revoked) "Signed out." else "Signed out locally; the server session could not be revoked."
+                            if (revoked) context.getString(R.string.w11_auth_signed_out) else context.getString(R.string.w11_auth_local_logout)
                         } catch (_: Exception) {
-                            "Could not complete sign-out. Please try again."
+                            context.getString(R.string.w11_auth_logout)
                         }
                         loginViewModel.refresh()
                         busy = false
@@ -204,7 +204,7 @@ fun FirebaseSignInScreen(onOpenCentres: () -> Unit = {}) {
             if (!signedIn && !phoneMode) Button(enabled = configured && !busy && activity != null, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(26.dp), onClick = {
                 val webClientId = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
                 if (webClientId == 0) {
-                    message = "Google sign-in is not configured for this app."
+                    message = context.getString(R.string.w11_auth_google_setup)
                 } else {
                     busy = true
                     message = ""
@@ -216,18 +216,18 @@ fun FirebaseSignInScreen(onOpenCentres: () -> Unit = {}) {
                             val credential = CredentialManager.create(context).getCredential(activity!!, request).credential
                             if (credential !is CustomCredential || credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                                 busy = false
-                                message = "No Google account was selected."
+                                message = context.getString(R.string.w11_auth_google_select)
                             } else {
                                 val token = GoogleIdTokenCredential.createFrom(credential.data).idToken
                                 FirebaseAuth.getInstance().signInWithCredential(GoogleAuthProvider.getCredential(token, null))
                                     .addOnCompleteListener { task ->
                                         if (task.isSuccessful) exchangeFirebaseUser()
-                                        else { busy = false; message = "Google sign-in failed. Please try again." }
+                                        else { busy = false; message = context.getString(R.string.w11_auth_google_error) }
                                     }
                             }
                         } catch (_: Exception) {
                             busy = false
-                            message = "Google sign-in was cancelled or unavailable."
+                            message = context.getString(R.string.w11_auth_google_cancel)
                         }
                     }
                 }
@@ -245,7 +245,7 @@ fun FirebaseSignInScreen(onOpenCentres: () -> Unit = {}) {
             Spacer(Modifier.height(8.dp))
             Button(enabled = configured && !busy && !signedIn && activity != null, onClick = {
                 if (!phone.matches(Regex("\\+[1-9][0-9]{7,14}"))) {
-                    message = "Enter a phone number with country code, for example +91..."
+                    message = context.getString(R.string.w11_auth_number)
                 } else {
                     verificationId = null
                     code = ""
@@ -259,7 +259,7 @@ fun FirebaseSignInScreen(onOpenCentres: () -> Unit = {}) {
             Spacer(Modifier.height(8.dp))
             Button(enabled = configured && !busy && !signedIn && verificationId != null, onClick = {
                 val id = verificationId
-                if (id == null || code.isBlank()) message = "Enter the verification code."
+                if (id == null || code.isBlank()) message = context.getString(R.string.w11_auth_otp)
                 else { busy = true; signInWithPhone(PhoneAuthProvider.getCredential(id, code.trim())) }
             }) { Text(stringResource(R.string.auth_verify_code)) }
             }
@@ -270,13 +270,13 @@ fun FirebaseSignInScreen(onOpenCentres: () -> Unit = {}) {
     }
 }
 
-internal fun phoneVerificationError(error: Exception?): String {
+internal fun phoneVerificationError(context: android.content.Context, error: Exception?): String {
     val explanation = when (error) {
-        is FirebaseAuthMissingActivityForRecaptchaException -> "The verification screen is unavailable. Reopen the app and try again."
-        is FirebaseAuthInvalidCredentialsException -> "The phone number or verification code is invalid or expired."
-        is FirebaseTooManyRequestsException -> "Too many attempts or quota reached. Try again later."
-        is FirebaseNetworkException -> "Network unavailable. Check your internet connection."
-        else -> "Phone verification failed. Check Firebase phone sign-in settings."
+        is FirebaseAuthMissingActivityForRecaptchaException -> context.getString(R.string.w11_auth_recaptcha)
+        is FirebaseAuthInvalidCredentialsException -> context.getString(R.string.w11_auth_invalid)
+        is FirebaseTooManyRequestsException -> context.getString(R.string.w11_auth_quota)
+        is FirebaseNetworkException -> context.getString(R.string.w11_auth_network)
+        else -> context.getString(R.string.w11_auth_phone_error)
     }
     // Only surface a bounded provider error code, never its message, OTP or number.
     val errorCode = (error as? FirebaseAuthException)?.errorCode
@@ -284,31 +284,31 @@ internal fun phoneVerificationError(error: Exception?): String {
         "$explanation ($errorCode)" else explanation
 }
 
-private fun exchangeFirebaseToken(idToken: String, session: SessionManager): String {
+private fun exchangeFirebaseToken(context: android.content.Context, idToken: String, session: SessionManager): String {
     val url = BuildConfig.BASE_URL + "auth/firebase/"
     // Debug-only local connections: emulator loopback or USB adb reverse.
     val localDebug = BuildConfig.DEBUG && (url.startsWith("http://10.0.2.2:8000/") ||
         url.startsWith("http://127.0.0.1:8000/"))
     require(url.startsWith("https://") || localDebug)
-    val request = Request.Builder().url(url)
+    val request = Request.Builder().url(url).header("Accept-Language", org.balmitr.app.data.Language.current(context))
         .post(JSONObject().put("id_token", idToken).toString().toRequestBody("application/json".toMediaType())).build()
     OkHttpClient().newCall(request).execute().use { response ->
         val body = response.body?.string().orEmpty()
         if (response.code == 200) {
-            return if (session.accept(body)) "Signed in on this device."
-            else "Could not save the session. Sign out of an existing session and try again."
+            return if (session.accept(body)) context.getString(R.string.w11_auth_signed_in)
+            else context.getString(R.string.w11_auth_session_save)
         }
-        return authExchangeMessage(response.code, body)
+        return authExchangeMessage(context, response.code, body)
     }
 }
 
-internal fun authExchangeMessage(status: Int, body: String): String = when (status) {
+internal fun authExchangeMessage(context: android.content.Context, status: Int, body: String): String = when (status) {
     202 -> {
         val requestId = try { JSONObject(body).optString("request_id") } catch (_: org.json.JSONException) { "" }
         if (requestId.matches(Regex("[0-9a-fA-F-]{36}")))
-            "Approval required. Request ID: $requestId. Give this ID to your administrator."
-        else "The backend returned an invalid approval response (HTTP 202)."
+            context.getString(R.string.w11_auth_approval, requestId)
+        else context.getString(R.string.w11_auth_invalid_response)
     }
-    200 -> "Identity approved."
-    else -> "Sign-in could not be completed (HTTP $status)."
+    200 -> context.getString(R.string.w11_auth_approved)
+    else -> context.getString(R.string.w11_auth_http, status)
 }

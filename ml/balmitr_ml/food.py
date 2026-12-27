@@ -124,7 +124,8 @@ def suggest_foods(child, foods=None, rules=None, top_n=3, rotate=0, reviewed_onl
     rules = rules or load_food_rules()
     foods = foods if foods is not None else load_foods()
     age = child["age_months"]
-    base = {"ok": True, "rules_provisional": bool(rules.get("provisional")),
+    from .guidance import household_portion
+    base = {"ok": True, "recommender_version": "0.2", "rules_provisional": bool(rules.get("provisional")),
             "meal_pattern": rules["meal_pattern"], "suggestions": {}, "missing_slots": [],
             "focus": [], "message_codes": [], "all_reviewed": None}
 
@@ -177,6 +178,7 @@ def suggest_foods(child, foods=None, rules=None, top_n=3, rotate=0, reviewed_onl
         chosen += picks
         base["suggestions"][slot] = [{
             "food_id": f["food_id"], "name_en": f["name_en"], "name_hi": f["name_hi"],
+            "household_portion": household_portion(f),
             "group": f["group"], "reasons": _reasons(f, wanted, rules, True),
             "form_note": f["form_note"] or None, "nutrients": f["nutrients"],
             "nutrient_source": f["nutrient_source"], "reviewed": f["reviewed"],

@@ -1,0 +1,36 @@
+<resources>
+    <string name="w11_switch">हिन्दी में बदलें</string>
+    <string name="w11_family">My children</string>
+    <string name="w11_months">Age in months: %1$d</string>
+    <string name="w11_next">Next visit: %1$s</string>
+    <string name="w11_unscheduled">No confirmed date</string>
+    <string name="w11_chart">Weight by visit (kg)</string>
+    <string name="w11_reading">%1$s · %2$.2f kg</string>
+    <string name="w11_guidance">Feeding guidance</string>
+    <string name="w11_unavailable">No reviewed guidance is available for this age and language.</string>
+    <string name="w11_source">Source: %1$s • Reviewed by %2$s</string>
+    <string name="w11_failed">Unable to complete this request. Check your connection and access, then retry.</string>
+    <string name="w11_cached">Offline copy • Access and details may have changed.</string>
+    <string name="w11_offline">Offline • Connect to check for updates.</string>
+    <string name="w11_unreachable">Cannot reach BalMitr. Check your connection and refresh.</string>
+    <string name="w11_limited">Limited connection • Updates may take longer.</string>
+    <string name="w11_empty">No child linked. Ask your Anganwadi worker for a code.</string>
+    <string name="w11_account">Show your worker your caregiver account ID: %1$s</string>
+    <string name="w11_code">16-character access code</string>
+    <string name="w11_link">Link child</string>
+    <string name="w11_manage">Caregiver access</string>
+    <string name="w11_verify">Verify the guardian in person. Issuing a new code immediately replaces existing access.</string>
+    <string name="w11_recipient">Caregiver account ID</string>
+    <string name="w11_issue">Issue new code</string>
+    <string name="w11_show">Share privately. Valid for 10 minutes: %1$s</string>
+    <string name="w11_revoke">Revoke caregiver access</string>
+    <string name="w11_revoked">Access revoked</string>
+    <string name="w11_provisional">Provisional until synced</string>
+    <string name="w11_z">Z-scores • Weight for age %1$.2f · Height for age %2$.2f · BMI for age %3$.2f</string>
+    <string name="w11_whz">Weight for length or height %1$.2f</string>
+    <string name="w11_wait">Local assessment unavailable. Sync for assessment.</string>
+    <string name="w11_no_centre">No centre is assigned to this account.</string>
+    <string name="w11_expired">Session expired or changed. Sign in again.</string>
+    <string name="w11_action_error">Action failed. Check sign-in, centre access, dates and connectivity.</string>
+    <string name="w11_workspace">Open my workspace</string>
+</resources>

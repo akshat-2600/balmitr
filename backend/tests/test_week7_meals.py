@@ -150,6 +150,24 @@ class MealTests(TestCase):
         self.assertEqual(self.submit().status_code, 503)
 
     @skipUnless(find_spec("balmitr_ml"), "Run the growth Docker image for engine integration")
+    def test_named_portion_only_for_matching_band(self):
+        from foods.models import HouseholdPortion
+        food = FoodItem.objects.get(food_id="one")
+        food.name_hi = "परीक्षण"
+        food.save()
+        portion = HouseholdPortion.objects.create(food=food, min_months=6, max_months=23,
+            portion_en="Example", portion_hi="उदाहरण", source="https://example.org/test",
+            reviewer="Test fixture", reviewed=True)
+        result = self.submit(context=self.client.get(self.url).data["context"]).data
+        self.assertEqual(result["recommender_version"], "0.2")
+        self.assertEqual(result["picks"][0]["name_hi"], food.name_hi)
+        self.assertEqual(result["picks"][0]["household_portion"]["hi"], "उदाहरण")
+        portion.reviewed = False
+        portion.save()
+        result = self.submit(context=self.client.get(self.url).data["context"]).data
+        self.assertIsNone(result["picks"][0]["household_portion"])
+
+    @skipUnless(find_spec("balmitr_ml"), "Run the growth Docker image for engine integration")
     def test_engine_filter_recipes_cache_feedback_and_revocation(self):
         response = self.submit()
         self.assertEqual(response.status_code, 200)

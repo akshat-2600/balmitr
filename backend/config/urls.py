@@ -7,6 +7,7 @@ from accounts.views import CurrentUserView, FirebaseExchangeView, LoginView, Log
 from accounts.devices import DeviceView
 from centres.views import AssignmentViewSet, CentreViewSet
 from children.views import ChildViewSet
+from children.caregiver_views import FamilyView, GuidanceView, LinkView, RedeemView
 from children.care_views import InterventionViewSet, ReferralViewSet, TaskViewSet, VisitViewSet
 from children.measurement_views import AssessmentHistoryView, GrowthHistoryView, GrowthTrendView, MeasurementDetailView, MeasurementListView
 from children.growth_views import ReferenceCurvesView
@@ -25,6 +26,10 @@ router.register("interventions", InterventionViewSet, basename="intervention")
 router.register("referrals", ReferralViewSet, basename="referral")
 
 urlpatterns = [
+    path("api/v1/children/<uuid:child_id>/caregiver-link/", LinkView.as_view(), name="caregiver-link"),
+    path("api/v1/caregiver/redeem/", RedeemView.as_view(), name="caregiver-redeem"),
+    path("api/v1/caregiver/children/", FamilyView.as_view(), name="family-summary"),
+    path("api/v1/caregiver/guidance/", GuidanceView.as_view(), name="family-guidance"),
     path("api/v1/sync/push/", SyncPushView.as_view(), name="sync-push"),
     path("api/v1/sync/pull/", SyncPullView.as_view(), name="sync-pull"),
     path("api/v1/devices/<uuid:installation_id>/", DeviceView.as_view(), name="push-device"),

@@ -1,0 +1,36 @@
+<resources>
+    <string name="w11_switch">Switch to English</string>
+    <string name="w11_family">मेरे बच्चे</string>
+    <string name="w11_months">आयु (महीनों में): %1$d</string>
+    <string name="w11_next">अगली मुलाकात: %1$s</string>
+    <string name="w11_unscheduled">तारीख तय नहीं हुई है</string>
+    <string name="w11_chart">हर मुलाकात पर वज़न (किग्रा)</string>
+    <string name="w11_reading">%1$s · %2$.2f किग्रा</string>
+    <string name="w11_guidance">आहार संबंधी मार्गदर्शन</string>
+    <string name="w11_unavailable">इस आयु और भाषा के लिए अभी समीक्षित मार्गदर्शन उपलब्ध नहीं है।</string>
+    <string name="w11_source">स्रोत: %1$s • समीक्षक: %2$s</string>
+    <string name="w11_failed">अनुरोध पूरा नहीं हुआ। इंटरनेट और अपनी अनुमति जाँचकर फिर कोशिश करें।</string>
+    <string name="w11_cached">ऑफ़लाइन प्रति • अनुमति और जानकारी बदल सकती है।</string>
+    <string name="w11_offline">ऑफ़लाइन हैं • नई जानकारी के लिए इंटरनेट से जुड़ें।</string>
+    <string name="w11_unreachable">बालमित्र से संपर्क नहीं हुआ। कनेक्शन जाँचें और फिर से लोड करें।</string>
+    <string name="w11_limited">कनेक्शन कमज़ोर है • नई जानकारी आने में समय लग सकता है।</string>
+    <string name="w11_empty">अभी कोई बच्चा नहीं जुड़ा है। आंगनवाड़ी कार्यकर्ता से कोड लें।</string>
+    <string name="w11_account">कार्यकर्ता को अपनी देखभालकर्ता खाता आईडी दिखाएँ: %1$s</string>
+    <string name="w11_code">16 अक्षरों और अंकों का कोड</string>
+    <string name="w11_link">बच्चा जोड़ें</string>
+    <string name="w11_manage">देखभालकर्ता की अनुमति</string>
+    <string name="w11_verify">अभिभावक की पहचान सामने जाँचें। नया कोड जारी करते ही पुरानी अनुमति समाप्त हो जाएगी।</string>
+    <string name="w11_recipient">देखभालकर्ता खाता आईडी</string>
+    <string name="w11_issue">नया कोड जारी करें</string>
+    <string name="w11_show">निजी रूप से दें। 10 मिनट तक मान्य: %1$s</string>
+    <string name="w11_revoke">देखभालकर्ता की अनुमति हटाएँ</string>
+    <string name="w11_revoked">अनुमति हटा दी गई</string>
+    <string name="w11_provisional">सिंक होने तक अस्थायी परिणाम</string>
+    <string name="w11_z">ज़ेड-स्कोर • आयु के अनुसार वज़न %1$.2f · लंबाई %2$.2f · बीएमआई %3$.2f</string>
+    <string name="w11_whz">लंबाई के अनुसार वज़न %1$.2f</string>
+    <string name="w11_wait">स्थानीय आकलन उपलब्ध नहीं है। आकलन के लिए सिंक करें।</string>
+    <string name="w11_no_centre">इस खाते को कोई केंद्र आवंटित नहीं है।</string>
+    <string name="w11_expired">सत्र समाप्त हो गया या बदल गया। दोबारा साइन इन करें।</string>
+    <string name="w11_action_error">कार्य पूरा नहीं हुआ। साइन इन, केंद्र की अनुमति, तारीख और इंटरनेट जाँचें।</string>
+    <string name="w11_workspace">मेरा कार्यक्षेत्र खोलें</string>
+</resources>

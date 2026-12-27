@@ -1,6 +1,9 @@
 package org.balmitr.app.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.platform.LocalContext
+import org.balmitr.app.data.Language
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -33,7 +36,21 @@ import kotlinx.coroutines.delay
 @Composable
 fun BalMitrApp() {
     val navController = rememberNavController()
-    NavHost(navController = navController, startDestination = "welcome") {
+    val activity = LocalContext.current as? android.app.Activity
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        if (activity != null) {
+            androidx.compose.material3.TextButton(modifier = Modifier.align(Alignment.End), onClick = {
+                Language.select(activity, if (Language.current(activity) == "hi") "en" else "hi")
+                activity.recreate()
+            }) { Text(stringResource(R.string.w11_switch)) }
+        }
+        WorkspaceNavigation(navController, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun WorkspaceNavigation(navController: androidx.navigation.NavHostController, modifier: Modifier) {
+    NavHost(navController = navController, startDestination = "welcome", modifier = modifier) {
         composable("welcome") {
             WelcomeScreen()
             LaunchedEffect(Unit) {

@@ -65,6 +65,16 @@ class GuardianChild(models.Model):
         constraints = [models.UniqueConstraint(fields=["guardian", "child"], name="unique_guardian_child")]
 
 
+class CaregiverAccess(models.Model):
+    link = models.OneToOneField(GuardianChild, on_delete=models.CASCADE)
+    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    issued_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                  related_name="issued_caregiver_access")
+    digest = models.CharField(max_length=64, unique=True, null=True, editable=False)
+    expires_at = models.DateTimeField()
+    redeemed_at = models.DateTimeField(null=True, editable=False)
+
+
 class ConsentEvent(models.Model):
     """Staff-reported consent changes; entries are not independent verification."""
     child = models.ForeignKey(Child, on_delete=models.PROTECT, related_name="consent_events")

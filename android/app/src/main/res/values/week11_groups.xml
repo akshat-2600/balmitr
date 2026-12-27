@@ -1,0 +1,11 @@
+<resources>
+    <string name="w11_dairy">Milk and dairy</string>
+    <string name="w11_egg">Egg</string>
+    <string name="w11_vegetable">Vegetables</string>
+    <string name="w11_fruit">Fruit</string>
+    <string name="w11_nuts">Nuts and seeds</string>
+    <string name="w11_oil">Fats and oils</string>
+    <string name="w11_energy">Energy</string>
+    <string name="w11_protein">Protein</string>
+    <string name="w11_staple">Staple food</string>
+</resources>

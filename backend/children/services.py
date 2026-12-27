@@ -66,6 +66,10 @@ def update_child(*, child, actor, data, request_id=None):
     # Do not silently change a guardian shared by another child's record.
     if link.guardian.child_links.exclude(pk=link.pk).exists():
         raise ValidationError({"guardian": "A shared guardian requires separate review."})
+    if consent_changed or link.relationship != relationship or any(
+            getattr(link.guardian, k) != v for k, v in guardian_data.items()):
+        from .caregiver_service import revoke_all
+        revoke_all(child)
     for field, value in guardian_data.items():
         setattr(link.guardian, field, value)
     link.guardian.save()
@@ -92,6 +96,8 @@ def soft_delete_child(*, child, actor, request_id=None):
     child = Child.objects.select_for_update().get(pk=child.pk)
     if child.deleted_at is not None:
         raise NotFound()
+    from .caregiver_service import revoke_all
+    revoke_all(child)
     child.deleted_at = timezone.now()
     child.updated_by = actor
     child.version += 1

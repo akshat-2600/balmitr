@@ -49,10 +49,25 @@ class FoodItem(models.Model):
         return self.name_en
 
 
+class HouseholdPortion(models.Model):
+    food = models.ForeignKey(FoodItem, on_delete=models.CASCADE, related_name="portions")
+    min_months = models.PositiveSmallIntegerField()
+    max_months = models.PositiveSmallIntegerField()
+    portion_en = models.CharField(max_length=100)
+    portion_hi = models.CharField(max_length=100)
+    reviewer = models.CharField(max_length=150)
+    source = models.URLField(max_length=500)
+    reviewed = models.BooleanField(default=False)
+
+
 class Recipe(models.Model):
     name_en = models.CharField(max_length=200)
     name_hi = models.CharField(max_length=200, blank=True)
     steps = models.TextField()
+    steps_hi = models.TextField(blank=True)
+    draft_key = models.SlugField(unique=True, null=True, blank=True)
+    reviewer = models.CharField(max_length=150, blank=True)
+    source = models.URLField(max_length=500, blank=True)
     min_age_months = models.PositiveSmallIntegerField()
     max_age_months = models.PositiveSmallIntegerField(null=True, blank=True)
     ingredients = models.ManyToManyField(FoodItem, through="RecipeIngredient", related_name="recipes")
@@ -65,6 +80,30 @@ class Recipe(models.Model):
 
     def __str__(self):
         return self.name_en
+
+
+class Guidance(models.Model):
+    topic = models.SlugField()
+    min_months = models.PositiveSmallIntegerField()
+    max_months = models.PositiveSmallIntegerField()
+    language = models.CharField(max_length=2, choices=[("en", "English"), ("hi", "Hindi")])
+    title = models.CharField(max_length=160)
+    body = models.TextField()
+    source = models.URLField(max_length=500)
+    reviewer = models.CharField(max_length=150, blank=True)
+    translation_reviewer = models.CharField(max_length=150, blank=True)
+    reviewed = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["topic", "language", "min_months"], name="unique_guidance_band"),
+            models.CheckConstraint(condition=models.Q(max_months__gte=models.F("min_months")), name="guidance_band"),
+        ]
+
+    def clean(self):
+        if self.reviewed and (not self.reviewer.strip() or
+                              (self.language == "hi" and not self.translation_reviewer.strip())):
+            raise ValidationError("Reviewed guidance requires named content and applicable language reviewers.")
 
 
 class RecipeIngredient(models.Model):

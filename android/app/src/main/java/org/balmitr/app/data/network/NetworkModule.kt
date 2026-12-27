@@ -21,7 +21,10 @@ object NetworkModule {
     fun client(@ApplicationContext context: Context): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.NONE }
         val session = SessionManager.get(context)
-        return OkHttpClient.Builder().addInterceptor(session.interceptor).authenticator(session.authenticator).addInterceptor(logging).build()
+        return OkHttpClient.Builder().addInterceptor { chain ->
+            chain.proceed(chain.request().newBuilder().header("Accept-Language",
+                org.balmitr.app.data.Language.current(context)).build())
+        }.addInterceptor(session.interceptor).authenticator(session.authenticator).addInterceptor(logging).build()
     }
 
     @Provides

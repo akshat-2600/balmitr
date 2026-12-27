@@ -9,7 +9,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
-from foods.models import GROUPS, FoodItem, Recipe
+from foods.models import GROUPS, FoodItem, HouseholdPortion, Recipe
 from .models import RecommendationFeedback
 from .recommendation_service import RecommendationUnavailable, recommend_from_assessment
 
@@ -93,9 +93,20 @@ def _context(child, actor):
     months = (date.year - birth.year) * 12 + date.month - birth.month - int(date.day < birth.day)
     require(months >= rules["min_age_months_for_foods"])
     foods, allergens = reviewed_foods()
+    portions = {}
+    for portion in HouseholdPortion.objects.filter(
+            reviewed=True, min_months__lte=months, max_months__gte=months).select_related("food"):
+        if portion.reviewer.strip() and portion.source.startswith("https://"):
+            portions.setdefault(portion.food.food_id, []).append(checked(portion))
+    for row in foods:
+        matches = portions.get(row["food_id"], [])
+        if len(matches) == 1:
+            row.update(portion_en=matches[0].portion_en, portion_hi=matches[0].portion_hi)
     recipes = []
     for recipe in Recipe.objects.filter(reviewed=True).order_by("pk").prefetch_related(
             "ingredient_rows__food")[:501]:
+        if recipe.draft_key and not (recipe.reviewer.strip() and recipe.source.startswith("https://")):
+            continue
         checked(recipe)
         require(len(recipes) < 500 and recipe.steps.strip() and len(recipe.steps) <= 10000)
         if months < recipe.min_age_months or (recipe.max_age_months is not None and months > recipe.max_age_months):
@@ -103,10 +114,11 @@ def _context(child, actor):
         ingredients = []
         for item in sorted(recipe.ingredient_rows.all(), key=lambda row: row.pk):
             checked(item)
-            ingredients.append({"food_id": item.food.food_id, "name": item.food.name_en,
+            ingredients.append({"food_id": item.food.food_id, "name": item.food.name_en, "name_hi": item.food.name_hi,
                                 "quantity": str(item.quantity) if item.quantity is not None else "", "unit": item.unit})
         if ingredients and len(ingredients) <= 50:
-            recipes.append({"name": recipe.name_en, "steps": recipe.steps, "ingredients": ingredients})
+            recipes.append({"name": recipe.name_en, "name_hi": recipe.name_hi, "steps_hi": recipe.steps_hi,
+                            "steps": recipe.steps, "ingredients": ingredients})
     version = fingerprint([actor.pk, child.pk, child.centre_id, child.version, child.consent_recorded_at,
                            today, assessment.pk, result, rules, foods, recipes])
     return MealContext(version, rules, dict(result, age_months=months), foods, recipes, allergens, date)
@@ -136,6 +148,7 @@ class MealContext:
         for slot, rows in output["suggestions"].items():
             for row in rows:
                 picks.append({"slot": slot, "name": row["name_en"], "note": row["form_note"] or "",
+                              "name_hi": row.get("name_hi", ""), "household_portion": row.get("household_portion"),
                               "reasons": row["reasons"], "food_id": row["food_id"]})
         if not picks:
             raise RecommendationUnavailable()
@@ -143,6 +156,7 @@ class MealContext:
         recipes = [r for r in self.recipes if all(i["food_id"] in ids for i in r["ingredients"])]
         receipt = str(uuid.uuid4())
         response = {**self.options, "picks": picks, "recipes": recipes[:3], "receipt": receipt,
+                    "recommender_version": output.get("recommender_version"),
                     "missing_slots": output["missing_slots"]}
         cache.set("meal-receipt:" + receipt, self.version, timeout=900)
         cache.set(key, response, timeout=120)

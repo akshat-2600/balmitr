@@ -21,8 +21,10 @@ internal sealed interface MealRequest {
     }
 }
 
-internal data class MealPick(val slot: String, val name: String, val note: String, val reasons: List<String>)
-internal data class MealRecipe(val name: String, val steps: String, val ingredients: List<String>)
+internal data class MealPick(val slot: String, val name: String, val note: String, val reasons: List<String>,
+    val nameHi: String = "", val portion: String = "", val portionHi: String = "")
+internal data class MealRecipe(val name: String, val steps: String, val ingredients: List<String>,
+    val nameHi: String = "", val stepsHi: String = "", val ingredientsHi: List<String> = emptyList())
 
 internal sealed interface MealReply {
     data object Loading : MealReply
@@ -93,19 +95,25 @@ internal fun parseMealReply(code: Int, payload: String?, request: MealRequest): 
         val ids = mutableSetOf<String>()
         val picks = root.rows("picks", 60) {
             ids.add(it.text("food_id"))
-            MealPick(it.text("slot"), it.text("name"), it.text("note", 10000, true), it.strings("reasons"))
+            val portion = it.optJSONObject("household_portion")
+            MealPick(it.text("slot"), it.text("name"), it.text("note", 10000, true), it.strings("reasons"),
+                it.optString("name_hi"), portion?.text("en", 100).orEmpty(), portion?.text("hi", 100).orEmpty())
         }
         require(picks.isNotEmpty())
         val recipes = root.rows("recipes", 3) { recipe ->
+            val hindi = mutableListOf<String>()
             val ingredients = recipe.rows("ingredients", 50) {
                 require(it.text("food_id") in ids)
                 val amount = it.text("quantity", 40, true)
                 val unit = it.text("unit", 40, true)
                 require(amount.isBlank() == unit.isBlank())
+                hindi.add(listOf(it.optString("name_hi").ifBlank { it.text("name") }, amount, unit)
+                    .filter(String::isNotBlank).joinToString(" "))
                 listOf(it.text("name"), amount, unit).filter(String::isNotBlank).joinToString(" ")
             }
             require(ingredients.isNotEmpty())
-            MealRecipe(recipe.text("name"), recipe.text("steps", 10000), ingredients)
+            MealRecipe(recipe.text("name"), recipe.text("steps", 10000), ingredients,
+                recipe.optString("name_hi"), recipe.optString("steps_hi"), hindi)
         }
         MealReply.Result(options, picks, recipes, root.strings("missing_slots"), receipt)
     } catch (_: Exception) {

@@ -10,6 +10,10 @@ import org.balmitr.app.ui.theme.BalMitrTheme
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(org.balmitr.app.data.Language.localized(base))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Keep child information out of screenshots and recent-app previews.

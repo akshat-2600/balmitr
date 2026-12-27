@@ -20,10 +20,14 @@ import java.io.IOException
 /** The one process-wide coordinator for session changes and token rotation. */
 class SessionManager private constructor(context: Context) {
     private val store = TokenStore(context)
+    private val familyCache = org.balmitr.app.data.local.FamilyCache(context)
     private val base = BuildConfig.BASE_URL.toHttpUrl()
     private val safeTransport = base.isHttps || (BuildConfig.DEBUG && base.scheme == "http" &&
         base.port == 8000 && base.host in setOf("127.0.0.1", "10.0.2.2"))
-    private val raw = OkHttpClient()
+    private val raw = OkHttpClient.Builder().addInterceptor { chain ->
+        chain.proceed(chain.request().newBuilder().header("Accept-Language",
+            org.balmitr.app.data.Language.current(context)).build())
+    }.build()
     private val jsonType = "application/json".toMediaType()
     private val coordinator = RefreshCoordinator(store) { refresh ->
         if (!safeTransport) RefreshResponse.Unavailable else {
@@ -41,6 +45,7 @@ class SessionManager private constructor(context: Context) {
     fun accept(body: String): Boolean {
         if (!safeTransport) return false
         val tokens = parseTokens(body) ?: return false
+        familyCache.clear()
         return coordinator.saveNewSession(tokens)
     }
 
@@ -50,7 +55,13 @@ class SessionManager private constructor(context: Context) {
 
     fun isCurrent(snapshot: SessionSnapshot): Boolean = coordinator.snapshot()?.generation == snapshot.generation
 
-    fun signOut(): Boolean = coordinator.signOut { tokens ->
+    fun signOut(): Boolean = try {
+        revokeSession()
+    } finally {
+        familyCache.clear()
+    }
+
+    private fun revokeSession(): Boolean = coordinator.signOut { tokens ->
         if (!safeTransport) false else {
             val code = revoke(tokens)
             if (code == 204) true
