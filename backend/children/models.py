@@ -193,6 +193,11 @@ class FollowUpTask(CareRecord):
     provisional = models.BooleanField(default=False)
 
 
+    class Meta(CareRecord.Meta):
+        indexes = CareRecord.Meta.indexes + [
+            models.Index(fields=["child", "deleted_at", "due_on"], name="task_analytics_idx")]
+
+
 class HomeVisit(CareRecord):
     visited_on = models.DateField()
     observations = models.CharField(max_length=1000)
@@ -205,6 +210,11 @@ class Intervention(CareRecord):
     description = models.CharField(max_length=1000)
 
 
+    class Meta(CareRecord.Meta):
+        indexes = CareRecord.Meta.indexes + [
+            models.Index(fields=["child", "deleted_at", "occurred_on"], name="event_analytics_idx")]
+
+
 class Referral(CareRecord):
     class Status(models.TextChoices):
         CREATED = "created"
@@ -215,6 +225,23 @@ class Referral(CareRecord):
     reason = models.CharField(max_length=300)
     destination = models.CharField(max_length=200)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.CREATED)
+
+
+    class Meta(CareRecord.Meta):
+        indexes = CareRecord.Meta.indexes + [
+            models.Index(fields=["child", "deleted_at", "created_at"], name="referral_analytics_idx")]
+
+
+class ReportJob(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    centre = models.ForeignKey("centres.Centre", on_delete=models.CASCADE)
+    child = models.ForeignKey(Child, null=True, on_delete=models.CASCADE)
+    month = models.CharField(max_length=7)
+    state = models.CharField(max_length=12, default="queued")
+    expires_at = models.DateTimeField(db_index=True)
+    fingerprint = models.CharField(max_length=64, blank=True)
+    document = models.BinaryField(null=True)
 
 
 class SyncReceipt(models.Model):

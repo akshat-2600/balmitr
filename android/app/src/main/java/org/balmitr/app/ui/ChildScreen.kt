@@ -80,6 +80,17 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
             model.refreshAfterSync(selectedScope, selectedCentre)
     }
     var showFoods by rememberSaveable { mutableStateOf(false) }
+    var showAnalytics by rememberSaveable { mutableStateOf(false) }
+    if (showAnalytics && selectedScope?.role == "supervisor") {
+        AnalyticsScreen(model, selectedScope, { showAnalytics = false }) { centre ->
+            model.select(centre)
+            search = ""
+            childPage = 0
+            tab = "children"
+            showAnalytics = false
+        }
+        return
+    }
     var showRisk by rememberSaveable { mutableStateOf(false) }
     var showCare by rememberSaveable { mutableStateOf(false) }
     if (showCare && selectedScope != null && selectedCentre != null) {
@@ -170,6 +181,9 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
                 if (state.scope?.role == "supervisor") BalMitrMetricCard(stringResource(R.string.design_assigned_centres), state.scope?.centres?.size?.toString() ?: "—", stringResource(R.string.design_centre_note), showAction = false) { tab = "children" }
                 else BalMitrMetricCard(stringResource(R.string.design_registered_children), state.children.size.toString(), stringResource(R.string.design_cached_records)) { tab = "children" }
                 if (state.scope?.role == "supervisor") {
+                    Button(onClick = { showAnalytics = true }, enabled = !state.busy) {
+                        Text(stringResource(R.string.awc_dashboard))
+                    }
                     Text(stringResource(R.string.design_centre_overview), style = MaterialTheme.typography.titleMedium)
                     state.scope?.centres?.forEach { centre ->
                         Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
