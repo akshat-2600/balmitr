@@ -2,8 +2,6 @@ package org.balmitr.app.data
 
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.ResponseBody
 import org.balmitr.app.BuildConfig
 import org.balmitr.app.data.local.*
@@ -53,7 +51,7 @@ internal fun validateCare(kind: CareKind, changes: Map<String, String>, birth: S
     }
 }
 
-private fun careRow(kind: CareKind, centre: String, json: JSONObject, pending: Boolean): CareEntity {
+internal fun careRow(kind: CareKind, centre: String, json: JSONObject, pending: Boolean): CareEntity {
     val id = UUID.fromString(json.getString("id")).toString()
     val child = UUID.fromString(json.getString("child_id")).toString()
     val version = json.getInt("version")
@@ -116,28 +114,19 @@ class CareRepository(private val api: CareApi, private val children: ChildReposi
             val row = careRow(kind, centre.id, merged.put("version", base + 1), true)
             children.checkScope(scope, centre, write = true)
             dao.save(row, CareWrite(kind = row.kind, id = row.id, baseVersion = base, body = body.toString()))
+            SyncJobs.publish(db, scope, centre, "pending")
+            SyncJobs.request(databases.appContext)
             row
         }
 
     suspend fun sync(scope: ChildScope, centre: CentreAccess, tasksOnly: Boolean = false) = syncLock.withLock {
-        if (tasksOnly) children.verifyCentreAccess(scope, centre) else children.fetchRemote(scope, centre)
+        if (!tasksOnly) {
+            children.syncEngine.run(scope, centre)
+            return@withLock cached(scope, centre)
+        }
+        children.verifyCentreAccess(scope, centre)
         scoped(scope, centre) { db ->
             val dao = db.careDao()
-            if (!tasksOnly && scope.role == "aww") for (write in dao.queue(centre.id)) {
-                val kind = CareKind.entries.first { it.path == write.kind }
-                val body = write.body.toRequestBody("application/json".toMediaType())
-                val response = if (write.baseVersion == 0) api.create(kind.path, body, scope.session)
-                    else api.update(kind.path, write.id, body, scope.session)
-                val data = if (response.code() == 409) {
-                    response.errorBody()?.close()
-                    val remote = api.get(kind.path, write.id, scope.session).json()
-                    val sent = JSONObject(write.body)
-                    if (!matchesRetry(sent, remote, write.baseVersion)) throw CareConflict()
-                    remote
-                } else response.json()
-                children.checkScope(scope, centre, write = true)
-                dao.acknowledge(write, careRow(kind, centre.id, data, false))
-            }
             for (kind in CareKind.entries) {
                 if (tasksOnly && kind != CareKind.TASK) continue
                 val rows = mutableListOf<CareEntity>()

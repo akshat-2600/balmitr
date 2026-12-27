@@ -1,13 +1,10 @@
 package org.balmitr.app.data
 
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.RequestBody.Companion.toRequestBody
 import org.balmitr.app.BuildConfig
 import org.balmitr.app.data.local.AccountDatabaseFactory
 import org.balmitr.app.data.local.ChildEntity
 import org.balmitr.app.data.local.MeasurementEntity
 import org.balmitr.app.data.network.ChildApi
-import org.json.JSONObject
 import java.io.IOException
 import java.math.BigDecimal
 import java.text.SimpleDateFormat
@@ -32,7 +29,7 @@ internal fun validMeasurementDraft(draft: MeasurementDraft, birth: String, today
         (draft.muacMm == null || validDecimal(draft.muacMm))
 }
 
-/** Access depends on the active, account-scoped ChildScope; no background sync. */
+/** Access depends on the active, account-scoped ChildScope. */
 class MeasurementRepository(private val api: ChildApi, private val children: ChildRepository,
                             private val databases: AccountDatabaseFactory) {
     private fun checkedChild(child: ChildEntity?, centre: CentreAccess): ChildEntity {
@@ -62,78 +59,22 @@ class MeasurementRepository(private val api: ChildApi, private val children: Chi
             children.checkScope(scope, centre, write = true)
             db.measurementDao().insert(MeasurementEntity(id, null, childId, draft.measurementDate, draft.weightKg,
                 draft.lengthHeightCm, draft.position, draft.oedema, draft.muacMm, "PENDING", null))
+            SyncJobs.publish(db, scope, centre, "pending")
+            SyncJobs.request(databases.appContext)
             id
         } finally { db.close() }
     }
 
-    /** The server child must exist first; failed or rejected requests leave pending rows unchanged. */
     suspend fun syncPending(scope: ChildScope, centre: CentreAccess, childId: String): Int {
         children.checkScope(scope, centre, write = true)
-        children.verifyCentreAccess(scope, centre)
         val db = databases.open(BuildConfig.BASE_URL, scope.userId)
-        return try {
+        try {
             val child = checkedChild(db.childDao().findByClientUuid(childId), centre)
-            if (child.consentStatus != "recorded") throw IOException("Recorded consent is required.")
-            val serverChild = child.serverId ?: throw IOException("Sync the child registration first.")
-            UUID.fromString(serverChild)
-            var count = 0
-            for (item in db.measurementDao().pending(childId)) {
-                children.checkScope(scope, centre, write = true)
-                val body = JSONObject().put("client_uuid", item.clientUuid).put("measurement_date", item.measurementDate)
-                    .put("weight_kg", item.weightKg).put("length_height_cm", item.lengthHeightCm)
-                    .put("position", item.position).put("oedema", item.oedema).put("muac_mm", item.muacMm ?: JSONObject.NULL)
-                val response = api.createMeasurement(serverChild, body.toString().toRequestBody("application/json".toMediaType()), scope.session)
-                if (!response.isSuccessful) throw IOException("Measurement upload failed (HTTP ${response.code()}); local data was kept.")
-                val result = JSONObject(response.body()?.string() ?: throw IOException("Missing measurement response."))
-                val serverId = result.getString("id")
-                UUID.fromString(serverId)
-                if (result.getString("client_uuid") != item.clientUuid || result.getString("child_id") != serverChild || result.getInt("version") < 1)
-                    throw IOException("Measurement response did not match the local record.")
-                children.checkScope(scope, centre, write = true)
-                count += db.measurementDao().markSynced(item.clientUuid, childId, serverId, result.getInt("version"))
-            }
-            count
+            if (child.serverId == null || child.consentStatus != "recorded") throw IOException("Sync registration first")
         } finally { db.close() }
+        return children.syncEngine.run(scope, centre, only = "measurement", childId = childId)
     }
 
-    /** Loads authorised server pages without replacing any pending local measurement. */
-    suspend fun fetch(scope: ChildScope, centre: CentreAccess, childId: String): Int {
-        children.checkScope(scope, centre)
-        children.verifyCentreAccess(scope, centre)
-        val db = databases.open(BuildConfig.BASE_URL, scope.userId)
-        return try {
-            val child = checkedChild(db.childDao().findByClientUuid(childId), centre)
-            val serverChild = child.serverId ?: throw IOException("Sync the child registration first.")
-            UUID.fromString(serverChild)
-            var page = 1
-            var count = 0
-            while (true) {
-                children.checkScope(scope, centre)
-                val response = api.measurements(serverChild, page, scope.session)
-                if (!response.isSuccessful) throw IOException("Measurement retrieval failed (HTTP ${response.code()}).")
-                val result = JSONObject(response.body()?.string() ?: throw IOException("Missing measurement page."))
-                val rows = result.getJSONArray("results")
-                for (index in 0 until rows.length()) {
-                    val row = rows.getJSONObject(index)
-                    val clientId = row.getString("client_uuid"); val serverId = row.getString("id")
-                    UUID.fromString(clientId); UUID.fromString(serverId)
-                    if (row.getString("child_id") != serverChild || row.getInt("version") < 1 || row.get("oedema") !is Boolean)
-                        throw IOException("Invalid measurement response.")
-                    val draft = MeasurementDraft(row.getString("measurement_date"), row.getString("weight_kg"),
-                        row.getString("length_height_cm"), row.getString("position"), row.getBoolean("oedema"),
-                        if (row.isNull("muac_mm")) null else row.getString("muac_mm"))
-                    if (!validMeasurementDraft(draft, child.dateOfBirth)) throw IOException("Invalid measurement response.")
-                    val item = MeasurementEntity(clientId, serverId, childId, draft.measurementDate, draft.weightKg,
-                        draft.lengthHeightCm, draft.position, draft.oedema, draft.muacMm, "SYNCED", row.getInt("version"))
-                    children.checkScope(scope, centre)
-                    if (db.measurementDao().insertIfMissing(item) != -1L) count++ else
-                        db.measurementDao().refreshSynced(clientId, childId, serverId, item.measurementDate, item.weightKg,
-                            item.lengthHeightCm, item.position, item.oedema, item.muacMm, item.serverVersion!!)
-                }
-                if (result.isNull("next")) break
-                if (++page > 10000) throw IOException("Too many measurement pages.")
-            }
-            count
-        } finally { db.close() }
-    }
+    suspend fun fetch(scope: ChildScope, centre: CentreAccess, childId: String): Int =
+        children.syncEngine.fetch(scope, centre, childId)
 }

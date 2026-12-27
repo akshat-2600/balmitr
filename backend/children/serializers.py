@@ -58,6 +58,10 @@ class ChildRegistrationInputSerializer(StrictInputSerializer):
         return value
 
 
+class ChildUpdateSerializer(ChildRegistrationInputSerializer):
+    version = serializers.IntegerField(required=False, min_value=1)
+
+
 class ChildCreateSerializer(ChildRegistrationInputSerializer):
     centre_id = serializers.UUIDField()
 

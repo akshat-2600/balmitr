@@ -13,7 +13,7 @@ from rest_framework.test import APIClient
 from accounts.models import CentreAssignment, DeviceToken, User
 from centres.models import Centre
 from children.models import Child, FollowUpTask, Referral
-from children.reminders import dispatch
+from children.reminders import dispatch, eligible_devices
 
 
 class ReminderTests(TestCase):
@@ -37,6 +37,13 @@ class ReminderTests(TestCase):
         reply = self.client.put(self.url, {"token": self.token}, format="json")
         self.assertEqual(reply.status_code, 204)
         self.assertEqual(reply.content, b"")
+
+    def test_deleted_task_does_not_trigger_reminders(self):
+        self.register()
+        self.assertTrue(eligible_devices(self.now, self.today).exists())
+        self.task.deleted_at = self.now
+        self.task.save()
+        self.assertFalse(eligible_devices(self.now, self.today).exists())
 
     def test_auth_and_validation(self):
         self.client.force_authenticate(None)

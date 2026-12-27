@@ -70,6 +70,11 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
     val selectedChild = state.children.firstOrNull { it.clientUuid == selectedChildId }
     val selectedScope = state.scope
     val selectedCentre = state.centre
+    val progress = centreProgress(selectedScope, selectedCentre)
+    LaunchedEffect(selectedScope, selectedCentre, progress?.revision, state.busy) {
+        if (selectedScope != null && selectedCentre != null && !state.busy && (progress?.revision ?: 0L) > 0L)
+            model.refreshAfterSync(selectedScope, selectedCentre)
+    }
     var showFoods by rememberSaveable { mutableStateOf(false) }
     var showRisk by rememberSaveable { mutableStateOf(false) }
     var showCare by rememberSaveable { mutableStateOf(false) }
@@ -90,10 +95,11 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
         return
     }
     fun clearDraft() { name = ""; birth = ""; sex = ""; guardian = ""; locality = ""; notice = ""; consent = false; registrationStep = 1; validationError = null }
+    val savedMessage = stringResource(R.string.sync_saved)
     LaunchedEffect(state.message) {
         if (waitingForSave && state.message.isNotBlank()) {
             waitingForSave = false
-            if (state.message == "Saved on this device; sync is pending.") {
+            if (state.message == savedMessage) {
                 clearDraft()
                 registration = false
                 tab = "children"
@@ -131,6 +137,10 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
             }
             if (!registration && tab == "profile") Text(stringResource(R.string.design_dev_notice), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (state.message.isNotEmpty()) Text(state.message)
+            if (selectedScope != null && selectedCentre != null) {
+                if (registration || tab == "profile") ConnectionNotice()
+                else SyncPanel(progress, currentLink(), state.busy, model::sync)
+            }
             if (state.scope == null && !state.busy && state.message.isNotBlank()) {
                 Text(stringResource(R.string.design_permission_title), style = MaterialTheme.typography.titleMedium)
                 TextButton(onClick = onBack) { Text(stringResource(R.string.design_account_signout)) }
@@ -173,7 +183,13 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
                         BalMitrQuickAction(stringResource(R.string.design_child_records), "▤", true, { tab = "children" }, Modifier.weight(1f))
                     }
                     Text(stringResource(R.string.design_child_records), style = MaterialTheme.typography.titleMedium)
-                    if (state.children.isEmpty()) Text(stringResource(R.string.design_empty_children)) else Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) { state.children.take(3).forEach { BalMitrChildListItem(it.name, if (it.syncStatus == "PENDING") stringResource(R.string.design_status_pending) else stringResource(R.string.design_status_synced)) } }
+                    if (state.children.isEmpty()) Text(stringResource(R.string.design_empty_children)) else Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                        state.children.take(3).forEach { child ->
+                            BalMitrChildListItem(child.name, "") {
+                                SyncBadge(progress.recordStatus("child", child.clientUuid, child.syncStatus == "PENDING"))
+                            }
+                        }
+                    }
                 }
             }
             if (!registration && tab == "profile") {
@@ -205,17 +221,16 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
                 else Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                     matching.drop(currentPage * 25).take(25).forEachIndexed { index, child ->
                         if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        val status = stringResource(if (child.syncStatus == "PENDING") R.string.design_status_pending else R.string.design_status_synced)
+                        val status = progress.recordStatus("child", child.clientUuid, child.syncStatus == "PENDING")
                         val age = remember(child.dateOfBirth) { ageInCompletedMonths(child.dateOfBirth) }
-                        val subtitle = if (age == null) status else {
+                        val subtitle = if (age == null) "" else {
                             val years = age / 12; val months = age % 12
-                            val ageText = stringResource(R.string.design_age_join,
+                            stringResource(R.string.design_age_join,
                                 pluralStringResource(R.plurals.design_age_years, years, years),
                                 pluralStringResource(R.plurals.design_age_months, months, months))
-                            stringResource(R.string.design_age_status, ageText, status)
                         }
                         Box(Modifier.fillMaxWidth().clickable { selectedChildId = child.clientUuid }) {
-                            BalMitrChildListItem(child.name, subtitle)
+                            BalMitrChildListItem(child.name, subtitle) { SyncBadge(status) }
                         }
                     }
                 }
@@ -225,9 +240,6 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
                     TextButton(enabled = currentPage < lastPage, onClick = { childPage = currentPage + 1 }) { Text(stringResource(R.string.measurement_next_page)) }
                 }
                 OutlinedButton(enabled = !state.busy, onClick = { model.fetch() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.design_refresh)) }
-                if (state.scope?.role in setOf("aww", "admin")) {
-                    OutlinedButton(enabled = !state.busy, onClick = { model.sync() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.design_sync_pending)) }
-                }
             }
             if (registration) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

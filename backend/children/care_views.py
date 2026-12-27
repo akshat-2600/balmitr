@@ -8,10 +8,11 @@ from rest_framework.response import Response
 
 from accounts.models import AuditEvent, User
 from .care_serializers import (
-    CareQuery, Conflict, InterventionSerializer, OutcomeSerializer, ReferralSerializer,
+    CareQuery, InterventionSerializer, OutcomeSerializer, ReferralSerializer,
     TaskQuery, TaskSerializer, VisitSerializer,
 )
 from .care_service import outcome, visible_children
+from .sync_metadata import Conflict
 from .views import ChildPagination, ChildPermission
 
 
@@ -43,7 +44,9 @@ class CareViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
         model = self.serializer_class.Meta.model
         if getattr(self, "swagger_fake_view", False):
             return model.objects.none()
-        return model.objects.filter(child__in=visible_children(self.request.user)).order_by(*self.ordering)
+        return model.objects.filter(
+            child__in=visible_children(self.request.user), deleted_at__isnull=True,
+        ).order_by(*self.ordering)
 
     def filter_records(self, rows, params):
         if "child_id" in params:

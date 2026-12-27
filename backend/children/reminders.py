@@ -17,7 +17,7 @@ def eligible_devices(now, today):
         child__centre__assignments__user_id=OuterRef("user_id"),
         child__centre__deleted_at__isnull=True, child__deleted_at__isnull=True,
         child__consent_status="recorded", child__consent_recorded_at__isnull=False,
-        completed_on__isnull=True, due_on__lte=today,
+        completed_on__isnull=True, deleted_at__isnull=True, due_on__lte=today,
     )
     return DeviceToken.objects.filter(
         Exists(tasks), user__is_active=True, user__role=User.Role.AWW,

@@ -10,7 +10,7 @@ from accounts.models import User
 from accounts.permissions import scoped_centres
 from centres.models import Centre
 from .models import Child
-from .serializers import (ChildCreateSerializer, ChildOutputSerializer, ChildRegistrationInputSerializer,
+from .serializers import (ChildCreateSerializer, ChildOutputSerializer, ChildUpdateSerializer,
                           ChildTombstonePageSerializer, ConsentEventSerializer)
 from .services import register_child, soft_delete_child, update_child
 
@@ -89,10 +89,10 @@ class ChildViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         child = register_child(centre=centre, actor=request.user, data=data, request_id=getattr(request, "request_id", None))
         return Response(ChildOutputSerializer(child).data, status=status.HTTP_201_CREATED)
 
-    @extend_schema(request=ChildRegistrationInputSerializer, responses=ChildOutputSerializer)
+    @extend_schema(request=ChildUpdateSerializer, responses=ChildOutputSerializer)
     def update(self, request, pk=None):
         child = self.get_object()
-        serializer = ChildRegistrationInputSerializer(data=request.data)
+        serializer = ChildUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         return Response(ChildOutputSerializer(update_child(child=child, actor=request.user,
                                                          data=serializer.validated_data,
