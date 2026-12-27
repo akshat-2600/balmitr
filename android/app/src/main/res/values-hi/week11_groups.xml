@@ -1,0 +1,11 @@
+<resources>
+    <string name="w11_dairy">दूध और दुग्ध उत्पाद</string>
+    <string name="w11_egg">अंडा</string>
+    <string name="w11_vegetable">सब्ज़ियाँ</string>
+    <string name="w11_fruit">फल</string>
+    <string name="w11_nuts">मेवे और बीज</string>
+    <string name="w11_oil">वसा और तेल</string>
+    <string name="w11_energy">ऊर्जा</string>
+    <string name="w11_protein">प्रोटीन</string>
+    <string name="w11_staple">मुख्य आहार</string>
+</resources>

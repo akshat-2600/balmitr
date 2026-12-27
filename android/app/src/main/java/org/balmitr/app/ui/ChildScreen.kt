@@ -69,6 +69,10 @@ fun ChildScreen(onBack: () -> Unit, model: ChildViewModel = viewModel(), onChang
     LaunchedEffect(model) { model.load() }
     val selectedChild = state.children.firstOrNull { it.clientUuid == selectedChildId }
     val selectedScope = state.scope
+    if (selectedScope?.role == "caregiver") {
+        FamilyScreen(model, selectedScope, onChangePin, onSignOut)
+        return
+    }
     val selectedCentre = state.centre
     val progress = centreProgress(selectedScope, selectedCentre)
     LaunchedEffect(selectedScope, selectedCentre, progress?.revision, state.busy) {

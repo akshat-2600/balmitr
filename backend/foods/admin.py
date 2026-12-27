@@ -1,6 +1,9 @@
 from django.contrib import admin
 
-from .models import FoodItem, Recipe, RecipeIngredient
+from .models import FoodItem, Guidance, HouseholdPortion, Recipe, RecipeIngredient
+
+admin.site.register(Guidance)
+admin.site.register(HouseholdPortion)
 
 
 @admin.register(FoodItem)

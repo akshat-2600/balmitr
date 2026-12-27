@@ -18,9 +18,33 @@ data class TokenPair(val access: String, val refresh: String) {
 /** Single-process token storage. Callers must not log tokens or persisted blobs. */
 class TokenStore(
     context: Context,
-    private val keyAlias: String = "balmitr.session.v1",
+    keyAlias: String = "balmitr.session.v1",
     preferenceName: String = "balmitr_session_v1",
 ) : SessionTokenStore {
+    private val slot = EncryptedSlot(context, keyAlias, preferenceName)
+
+    override fun save(tokens: TokenPair) {
+        require(tokens.access.isNotBlank() && tokens.refresh.isNotBlank())
+        slot.save(JSONObject().put("access", tokens.access).put("refresh", tokens.refresh).toString())
+    }
+
+    override fun read(): TokenPair? {
+        val value = slot.read() ?: return null
+        return try {
+            val data = JSONObject(value)
+            TokenPair(data.getString("access"), data.getString("refresh")).also {
+                require(it.access.isNotBlank() && it.refresh.isNotBlank())
+            }
+        } catch (_: Exception) {
+            clear()
+            null
+        }
+    }
+
+    override fun clear() = slot.clear()
+}
+
+internal class EncryptedSlot(context: Context, private val keyAlias: String, preferenceName: String) {
     private val preferences = context.applicationContext.getSharedPreferences(preferenceName, Context.MODE_PRIVATE)
 
     private fun key(): SecretKey {
@@ -38,9 +62,7 @@ class TokenStore(
     }
 
     @Synchronized
-    override fun save(tokens: TokenPair) {
-        require(tokens.access.isNotBlank() && tokens.refresh.isNotBlank())
-        val payload = JSONObject().put("access", tokens.access).put("refresh", tokens.refresh).toString()
+    fun save(payload: String) {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key())
         val blob = JSONObject().put("iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
@@ -49,7 +71,7 @@ class TokenStore(
     }
 
     @Synchronized
-    override fun read(): TokenPair? {
+    fun read(): String? {
         val raw = preferences.getString("session", null) ?: return null
         return try {
             val blob = JSONObject(raw)
@@ -57,11 +79,7 @@ class TokenStore(
             val ciphertext = Base64.decode(blob.getString("ciphertext"), Base64.NO_WRAP)
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
-            val payload = JSONObject(String(cipher.doFinal(ciphertext), Charsets.UTF_8))
-            val access = payload.getString("access")
-            val refresh = payload.getString("refresh")
-            require(access.isNotBlank() && refresh.isNotBlank())
-            TokenPair(access, refresh)
+            String(cipher.doFinal(ciphertext), Charsets.UTF_8)
         } catch (_: Exception) {
             // An unreadable or tampered session must never be treated as valid.
             preferences.edit().remove("session").commit()
@@ -70,7 +88,7 @@ class TokenStore(
     }
 
     @Synchronized
-    override fun clear() {
+    fun clear() {
         check(preferences.edit().remove("session").commit()) { "Unable to clear encrypted session" }
     }
 }

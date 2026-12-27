@@ -1,0 +1,28 @@
+<resources>
+    <string name="w11_auth_firebase">Firebase साइन इन नहीं हुआ। फिर कोशिश करें।</string>
+    <string name="w11_auth_token">Firebase टोकन नहीं मिला।</string>
+    <string name="w11_auth_connection">बालमित्र सर्वर से संपर्क नहीं हुआ। पता और इंटरनेट जाँचें।</string>
+    <string name="w11_auth_enter_code">सत्यापन कोड दर्ज करें। परीक्षण नंबर के लिए Firebase में तय कोड डालें।</string>
+    <string name="w11_auth_screen">सत्यापन के लिए ऐप दोबारा खोलें।</string>
+    <string name="w11_auth_phone_start">सत्यापन शुरू नहीं हुआ। नंबर जाँचकर फिर कोशिश करें।</string>
+    <string name="w11_auth_signed_out">साइन आउट हो गया।</string>
+    <string name="w11_auth_local_logout">फ़ोन पर साइन आउट हुआ। सर्वर पर सत्र बंद नहीं हुआ।</string>
+    <string name="w11_auth_logout">साइन आउट नहीं हुआ। फिर कोशिश करें।</string>
+    <string name="w11_auth_google_setup">इस ऐप में Google साइन इन की सेटिंग अधूरी है।</string>
+    <string name="w11_auth_google_select">कोई Google खाता नहीं चुना गया।</string>
+    <string name="w11_auth_google_error">Google साइन इन नहीं हुआ। फिर कोशिश करें।</string>
+    <string name="w11_auth_google_cancel">Google साइन इन रद्द हुआ या उपलब्ध नहीं है।</string>
+    <string name="w11_auth_number">देश के कोड के साथ फ़ोन नंबर दर्ज करें, जैसे +91…</string>
+    <string name="w11_auth_otp">सत्यापन कोड दर्ज करें।</string>
+    <string name="w11_auth_recaptcha">सत्यापन स्क्रीन उपलब्ध नहीं है। ऐप दोबारा खोलें।</string>
+    <string name="w11_auth_invalid">फ़ोन नंबर या कोड गलत है या उसकी अवधि समाप्त हो गई है।</string>
+    <string name="w11_auth_quota">प्रयासों की सीमा पूरी हुई। बाद में कोशिश करें।</string>
+    <string name="w11_auth_network">इंटरनेट कनेक्शन जाँचें।</string>
+    <string name="w11_auth_phone_error">फ़ोन सत्यापन नहीं हुआ। Firebase की सेटिंग जाँचें।</string>
+    <string name="w11_auth_signed_in">इस फ़ोन पर साइन इन हो गया।</string>
+    <string name="w11_auth_session_save">सत्र सहेजा नहीं गया। पुराने सत्र से साइन आउट करके फिर कोशिश करें।</string>
+    <string name="w11_auth_approval">अनुमोदन आवश्यक है। अनुरोध आईडी %1$s अपने व्यवस्थापक को दें।</string>
+    <string name="w11_auth_invalid_response">सर्वर का अनुमोदन उत्तर अमान्य है (HTTP 202)।</string>
+    <string name="w11_auth_approved">पहचान स्वीकृत है।</string>
+    <string name="w11_auth_http">साइन इन पूरा नहीं हुआ (HTTP %1$d)।</string>
+</resources>

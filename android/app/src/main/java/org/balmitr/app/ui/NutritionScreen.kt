@@ -211,11 +211,14 @@ internal fun MealResults(result: MealReply.Result, reload: () -> Unit, rate: sus
     Text(stringResource(R.string.meal_source, result.options.source, result.options.version))
     Text(stringResource(R.string.meal_reference))
     if (result.missing.isNotEmpty()) Text(stringResource(R.string.meal_missing, result.missing.joinToString()))
+    val hindi = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "hi"
     result.picks.groupBy { it.slot }.forEach { (slot, picks) ->
         NutritionCard {
             Text(groupTitle(slot), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             picks.forEach { pick ->
-                Text(pick.name, fontWeight = FontWeight.Bold)
+                Text(if (hindi) pick.nameHi.ifBlank { pick.name } else pick.name, fontWeight = FontWeight.Bold)
+                val portion = if (hindi) pick.portionHi else pick.portion
+                if (portion.isNotBlank()) Text(portion)
                 if (pick.note.isNotBlank()) Text(pick.note)
                 if (pick.reasons.isNotEmpty()) Text(pick.reasons.joinToString(" · "))
             }
@@ -224,9 +227,10 @@ internal fun MealResults(result: MealReply.Result, reload: () -> Unit, rate: sus
     if (result.recipes.isEmpty()) Text(stringResource(R.string.food_no_recipe))
     result.recipes.forEach { recipe ->
         NutritionCard(tinted = true) {
-            Text(recipe.name, style = MaterialTheme.typography.titleLarge)
-            recipe.ingredients.forEach { Text(it) }
-            Text(recipe.steps)
+            Text(if (hindi) recipe.nameHi.ifBlank { recipe.name } else recipe.name, style = MaterialTheme.typography.titleLarge)
+            val ingredients = if (hindi) recipe.ingredientsHi.ifEmpty { recipe.ingredients } else recipe.ingredients
+            ingredients.forEach { Text(it) }
+            Text(if (hindi) recipe.stepsHi.ifBlank { recipe.steps } else recipe.steps)
         }
     }
     when (feedback) {
@@ -251,6 +255,15 @@ private fun groupTitle(group: String): String = when (group) {
     "" -> stringResource(R.string.food_all)
     "cereal_millet", "grain" -> stringResource(R.string.food_grains)
     "pulse_legume", "pulse" -> stringResource(R.string.food_pulses)
+    "milk_dairy" -> stringResource(R.string.w11_dairy)
+    "egg" -> stringResource(R.string.w11_egg)
+    "vegetable_green_leafy", "vegetable_other", "vegetable" -> stringResource(R.string.w11_vegetable)
+    "fruit" -> stringResource(R.string.w11_fruit)
+    "nuts_oilseed" -> stringResource(R.string.w11_nuts)
+    "fat_oil" -> stringResource(R.string.w11_oil)
+    "energy_boost" -> stringResource(R.string.w11_energy)
+    "protein" -> stringResource(R.string.w11_protein)
+    "staple" -> stringResource(R.string.w11_staple)
     else -> group.replace('_', ' ').replaceFirstChar { it.uppercase() }
 }
 

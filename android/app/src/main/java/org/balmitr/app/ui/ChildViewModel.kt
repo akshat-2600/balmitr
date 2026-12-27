@@ -39,6 +39,22 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
     private val session = SessionManager.get(application)
     private val retrofit = NetworkModule.retrofit(NetworkModule.client(application))
     private val api = NetworkModule.childApi(retrofit)
+    private val family = org.balmitr.app.data.FamilyRepository(
+        retrofit.create(org.balmitr.app.data.FamilyApi::class.java), session,
+        org.balmitr.app.data.local.FamilyCache(application))
+    private fun label(id: Int) = org.balmitr.app.data.Language.localized(getApplication<Application>()).getString(id)
+
+    internal suspend fun familyPage(scope: ChildScope, language: String, code: String?) =
+        withContext(Dispatchers.IO) {
+            check(mutable.value.scope == scope)
+            family.read(scope, language, code).also { check(mutable.value.scope == scope) }
+        }
+
+    internal suspend fun manageLink(scope: ChildScope, child: String, recipient: Long?) =
+        withContext(Dispatchers.IO) {
+            check(mutable.value.scope == scope && mutable.value.children.any { it.serverId == child })
+            family.manage(scope, child, recipient).also { check(mutable.value.scope == scope) }
+        }
     private val databases = AccountDatabaseFactory(application)
     private val repository = ChildRepository(api, session, databases)
     private val care = org.balmitr.app.data.CareRepository(
@@ -55,8 +71,7 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
         } catch (e: CentreAccessRevokedException) {
             if (mutable.value.scope == scope && mutable.value.centre == centre) {
                 clearSensitiveState()
-                mutable.value = ChildScreenState(message = getApplication<Application>().getString(
-                    org.balmitr.app.R.string.w8_changed))
+                mutable.value = ChildScreenState(message = label(R.string.w8_changed))
             }
             throw e
         }
@@ -111,12 +126,17 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
     fun load() {
         clearSensitiveState()
         run {
-            val scope = repository.authorize()
+            val scope = try {
+                repository.authorize()
+            } catch (offline: org.balmitr.app.data.ProfileOffline) {
+                family.offlineScope(org.balmitr.app.data.Language.current(getApplication<Application>())) ?: throw offline
+            }
+            if (scope.role == "caregiver") return@run ChildScreenState(scope = scope)
             val centre = scope.centres.firstOrNull()
             if (centre != null) restoreSync(scope, centre)
             SyncJobs.start(getApplication<Application>())
             ChildScreenState(scope, centre, if (centre == null) emptyList() else repository.cached(scope, centre),
-                if (centre == null) "No centre is assigned to this account." else "")
+                if (centre == null) label(R.string.w11_no_centre) else "")
         }
     }
 
@@ -159,7 +179,7 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
         val scope = current.scope ?: throw IllegalStateException("Sign in again.")
         val centre = current.centre ?: throw IllegalStateException("No centre selected.")
         repository.save(scope, centre, draft)
-        current.copy(children = repository.cached(scope, centre), message = getApplication<Application>().getString(R.string.sync_saved))
+        current.copy(children = repository.cached(scope, centre), message = label(R.string.sync_saved))
     }
 
     fun sync() = run {
@@ -181,7 +201,7 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
         val scope = current.scope ?: throw IllegalStateException("Sign in again.")
         val centre = current.centre ?: throw IllegalStateException("No centre selected.")
         repository.fetchRemote(scope, centre)
-        current.copy(children = repository.cached(scope, centre), message = getApplication<Application>().getString(R.string.sync_updated))
+        current.copy(children = repository.cached(scope, centre), message = label(R.string.sync_updated))
     }
 
     private fun run(operation: suspend () -> ChildScreenState) {
@@ -191,7 +211,7 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val next = withContext(Dispatchers.IO) { operation() }
                 if (next.scope != null && !session.isCurrent(next.scope.session)) {
-                    mutable.value = ChildScreenState(message = "Session expired or changed. Sign in again.")
+                    mutable.value = ChildScreenState(message = label(R.string.w11_expired))
                 } else {
                     mutable.value = next.copy(busy = false)
                     if (next.scope != null && next.centre != null) loadFoodCatalogue(next.scope, next.centre)
@@ -199,12 +219,12 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
             } catch (error: CancellationException) {
                 throw error
             } catch (_: CentreAccessRevokedException) {
-                mutable.value = ChildScreenState(message = "Centre access changed. Go back and reopen your centres.")
+                mutable.value = ChildScreenState(message = label(R.string.w8_changed))
             } catch (_: Exception) {
                 val scope = mutable.value.scope
                 mutable.value = if (scope != null && !session.isCurrent(scope.session)) {
-                    ChildScreenState(message = "Session expired or changed. Sign in again.")
-                } else mutable.value.copy(busy = false, message = "Action failed. Check sign-in, centre access, dates and connectivity.")
+                    ChildScreenState(message = label(R.string.w11_expired))
+                } else mutable.value.copy(busy = false, message = label(R.string.w11_action_error))
             }
         }
     }
@@ -250,8 +270,7 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
     private fun revokeFoodAccess(scope: ChildScope, centre: CentreAccess) {
         if (mutable.value.scope == scope && mutable.value.centre == centre) {
             clearSensitiveState()
-            mutable.value = ChildScreenState(message = getApplication<Application>().getString(
-                org.balmitr.app.R.string.food_access_changed))
+            mutable.value = ChildScreenState(message = label(R.string.food_access_changed))
         }
     }
 

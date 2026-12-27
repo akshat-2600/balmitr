@@ -15,6 +15,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.util.UUID
 
+internal class ProfileOffline(cause: IOException) : IOException(cause)
 data class CentreAccess(val id: String, val name: String)
 data class ChildScope internal constructor(val userId: String, val role: String,
                                            val centres: List<CentreAccess>, internal val session: SessionSnapshot)
@@ -27,11 +28,20 @@ class ChildRepository(private val api: ChildApi, private val session: SessionMan
                       private val databases: AccountDatabaseFactory) {
     suspend fun authorize(): ChildScope {
         val snapshot = session.snapshot() ?: throw IOException("Sign in again.")
-        val profileResponse = api.currentUser(snapshot)
+        val profileResponse = try {
+            api.currentUser(snapshot)
+        } catch (error: IOException) {
+            if (!session.isCurrent(snapshot)) throw error
+            throw ProfileOffline(error)
+        }
         if (!profileResponse.isSuccessful) throw IOException("Could not verify the account.")
         val profile = JSONObject(profileResponse.body()?.string() ?: throw IOException("Missing account."))
         val userId = profile.getString("id")
         val role = profile.getString("role")
+        if (role == "caregiver" && !profile.optBoolean("is_superuser")) {
+            check(session.isCurrent(snapshot))
+            return ChildScope(userId, role, emptyList(), snapshot).also(SyncJobs::remember)
+        }
         if (role !in setOf("aww", "supervisor", "admin") && !profile.optBoolean("is_superuser")) {
             if (session.isCurrent(snapshot)) SyncJobs.remember(ChildScope(userId, role, emptyList(), snapshot))
             throw IOException("This account has no child access.")

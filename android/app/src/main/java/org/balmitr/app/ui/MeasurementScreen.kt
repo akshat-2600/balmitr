@@ -157,6 +157,7 @@ fun MeasurementScreen(scope: ChildScope, centre: CentreAccess, child: ChildEntit
                 } else if (profileTab == "overview") {
                 if (child.serverId != null && child.consentStatus == "recorded") {
                     TextButton(onClick = { nutrition = "risk" }) { Text(stringResource(R.string.w8_detail)) }
+                    if (scope.role == "aww") LinkPanel(childModel, scope, child.serverId)
                 }
                 Text(stringResource(R.string.week5_latest), style = MaterialTheme.typography.titleMedium)
                 if (state.items.isEmpty()) Text(stringResource(R.string.week5_empty))
@@ -165,6 +166,7 @@ fun MeasurementScreen(scope: ChildScope, centre: CentreAccess, child: ChildEntit
                         Text(item.measurementDate, style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(R.string.week5_values, item.weightKg, item.lengthHeightCm))
                         SyncBadge(progress.recordStatus("measurement", item.clientUuid, item.syncStatus == "PENDING"))
+                        if (item.syncStatus == "PENDING" && child.consentStatus == "recorded") ProvisionalPanel(child, item)
                     } }
                 }
                 Text(stringResource(R.string.week5_assessment_pending), color = MaterialTheme.colorScheme.onSurfaceVariant)

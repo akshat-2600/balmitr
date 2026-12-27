@@ -1,0 +1,28 @@
+<resources>
+    <string name="w11_auth_firebase">Firebase sign-in failed. Please try again.</string>
+    <string name="w11_auth_token">Could not obtain a Firebase token.</string>
+    <string name="w11_auth_connection">Could not reach the BalMitr backend. Check its address and network connection.</string>
+    <string name="w11_auth_enter_code">Enter the verification code. Test numbers use the code configured in Firebase.</string>
+    <string name="w11_auth_screen">Phone verification needs an active screen. Reopen the app and try again.</string>
+    <string name="w11_auth_phone_start">Phone verification could not start. Check the number and try again.</string>
+    <string name="w11_auth_signed_out">Signed out.</string>
+    <string name="w11_auth_local_logout">Signed out locally; the server session could not be revoked.</string>
+    <string name="w11_auth_logout">Could not complete sign-out. Please try again.</string>
+    <string name="w11_auth_google_setup">Google sign-in is not configured for this app.</string>
+    <string name="w11_auth_google_select">No Google account was selected.</string>
+    <string name="w11_auth_google_error">Google sign-in failed. Please try again.</string>
+    <string name="w11_auth_google_cancel">Google sign-in was cancelled or unavailable.</string>
+    <string name="w11_auth_number">Enter a phone number with country code, for example +91...</string>
+    <string name="w11_auth_otp">Enter the verification code.</string>
+    <string name="w11_auth_recaptcha">The verification screen is unavailable. Reopen the app and try again.</string>
+    <string name="w11_auth_invalid">The phone number or verification code is invalid or expired.</string>
+    <string name="w11_auth_quota">Too many attempts or quota reached. Try again later.</string>
+    <string name="w11_auth_network">Network unavailable. Check your internet connection.</string>
+    <string name="w11_auth_phone_error">Phone verification failed. Check Firebase phone sign-in settings.</string>
+    <string name="w11_auth_signed_in">Signed in on this device.</string>
+    <string name="w11_auth_session_save">Could not save the session. Sign out of an existing session and try again.</string>
+    <string name="w11_auth_approval">Approval required. Request ID: %1$s. Give this ID to your administrator.</string>
+    <string name="w11_auth_invalid_response">The backend returned an invalid approval response (HTTP 202).</string>
+    <string name="w11_auth_approved">Identity approved.</string>
+    <string name="w11_auth_http">Sign-in could not be completed (HTTP %1$d).</string>
+</resources>
