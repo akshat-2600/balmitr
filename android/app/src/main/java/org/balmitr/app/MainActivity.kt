@@ -10,6 +10,13 @@ import org.balmitr.app.ui.theme.BalMitrTheme
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    internal var interactionListener: (() -> Unit)? = null
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        interactionListener?.invoke()
+    }
+
     override fun attachBaseContext(base: android.content.Context) {
         super.attachBaseContext(org.balmitr.app.data.Language.localized(base))
     }

@@ -1,0 +1,11 @@
+[Unit]
+Description=BalMitr isolated staging snapshot and restoration test
+After=docker.service
+Requires=docker.service
+RequiresMountsFor=/srv/balmitr-backups
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/bin/bash /opt/balmitr/deploy/backup.sh
+TimeoutStartSec=1h

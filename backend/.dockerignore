@@ -6,3 +6,10 @@ __pycache__
 db.sqlite3
 media
 staticfiles
+**/*.sql
+**/*.pem
+**/*.key
+**/*.joblib
+**/*.pkl
+**/*firebase*admin*.json
+**/.env*

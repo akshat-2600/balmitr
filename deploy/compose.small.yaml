@@ -1,0 +1,19 @@
+# Optional override for a single-vCPU, 1 GiB synthetic staging host.
+services:
+  db:
+    command:
+      - mysqld
+      - --innodb-buffer-pool-size=64M
+      - --max-connections=24
+      - --table-open-cache=400
+      - --thread-cache-size=4
+      - --temptable-max-ram=32M
+    healthcheck:
+      interval: 15s
+      timeout: 10s
+      retries: 20
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "2"}
+  web:
+    command: ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "1", "--timeout", "60"]

@@ -12,6 +12,9 @@
 keystore.properties
 local.properties
 android/app/google-services.json
+android/app/src/**/google-services.json
+*.p12
+*.pfx
 
 # Android
 android/**/build/

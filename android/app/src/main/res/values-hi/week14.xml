@@ -1,0 +1,3 @@
+<resources>
+    <string name="idle_lock_message">5 मिनट तक कोई गतिविधि न होने के कारण ऐप लॉक हो गया है। जारी रखने के लिए अपना पिन दर्ज करें।</string>
+</resources>
