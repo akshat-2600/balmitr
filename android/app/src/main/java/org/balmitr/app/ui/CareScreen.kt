@@ -168,10 +168,11 @@ internal fun CareScreen(model: ChildViewModel, scope: ChildScope, centre: Centre
                         edit = null; notice = 0; form = true
                     }, enabled = !busy)
                 }
-                if (busy) LoadingState()
+                if (busy || state.busy) LoadingState()
+                if (state.message.isNotBlank()) Text(state.message)
                 if (notice != 0) Text(stringResource(notice), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 if (selected != null && child == null) Text(stringResource(R.string.week5_consent_required))
-                else if (rows.isEmpty() && !busy) EmptyState(stringResource(
+                else if (rows.isEmpty() && !busy && !state.busy) EmptyState(stringResource(
                     if (selected == null && worker) R.string.care_start else R.string.care_empty))
             }
             items(rows, key = { it.id }) { row ->

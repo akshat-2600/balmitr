@@ -28,9 +28,8 @@ def eligible_devices(now, today):
 def send_reminder(token):
     message = messaging.Message(
         token=token,
-        notification=messaging.Notification(title="BalMitr", body="Open BalMitr to review your tasks."),
-        android=messaging.AndroidConfig(ttl=timedelta(hours=1),
-                                        notification=messaging.AndroidNotification(tag="balmitr-follow-up")),
+        data={"route": "follow_up"},
+        android=messaging.AndroidConfig(ttl=timedelta(hours=1), priority="high", collapse_key="follow_up"),
     )
     messaging.send(message, app=firebase_app())
 

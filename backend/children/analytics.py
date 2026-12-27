@@ -39,12 +39,13 @@ def observations(children, month):
     start, end, _ = boundaries(month)
     visits = Measurement.objects.filter(child__in=children, deleted_at=None,
         measurement_date__gte=start, measurement_date__lt=end).order_by("measurement_date", "created_at", "id")
-    scores = GrowthAssessment.objects.filter(measurement__in=visits,
+    scores = GrowthAssessment.objects.filter(measurement__in=visits.order_by(),
         measurement_version=F("measurement__version"), measurement_date=F("measurement__measurement_date"),
         child_sex=F("measurement__child__sex"), child_date_of_birth=F("measurement__child__date_of_birth"))
-    results = dict(scores.values_list("measurement_id", "result"))
+    results = dict(scores.order_by().values_list("measurement_id", "result").iterator(chunk_size=500))
     fields = ("id", "child__centre_id", "child_id", "measurement_date", "weight_kg", "length_height_cm", "oedema")
-    for order, (pk, centre, child, day, weight, height, oedema) in enumerate(visits.values_list(*fields)):
+    for order, (pk, centre, child, day, weight, height, oedema) in enumerate(
+            visits.values_list(*fields).iterator(chunk_size=500)):
         yield dict(centre=centre, child=child, day=day, weight=weight, height=height,
                    oedema=oedema, result=results.get(pk), order=order)
 

@@ -2,6 +2,7 @@
 import hashlib
 import json
 import logging
+from time import perf_counter
 
 from django.conf import settings
 from django.db.models import Prefetch
@@ -47,13 +48,16 @@ def current_history(child):
 def risk_for(child, *, persist=False, experiment=None):
     if not getattr(settings, "RISK_PREVIEW_ENABLED", False):
         raise RiskUnavailable
+    started = perf_counter()
     history = current_history(child)
     try:
+        from balmitr_ml import REFERENCE_VERSION, __version__
         from balmitr_ml.risk import load_risk_rules
         from balmitr_ml.risk_history import summarize_risk
         from balmitr_ml.trend import load_trend_rules
 
-        inputs = ["history-v1", load_risk_rules(), load_trend_rules(), history]
+        inputs = ["history-v2", __version__, REFERENCE_VERSION, load_risk_rules(), load_trend_rules(), history]
+        outcome = "cached"
         digest = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
         previous = getattr(child, "riskassessment", None)
         if previous and previous.fingerprint == digest and not persist and not experiment:
@@ -64,9 +68,11 @@ def risk_for(child, *, persist=False, experiment=None):
             shadow = shadow_level(experiment, history) if experiment and result["level"] != "unknown" else "off"
             outcome = shadow if shadow in ("off", "unavailable") else (
                 "agree" if shadow == result["level"] else "disagree")
-            logger.info("risk method=%s version=%s experimental_version=%s shadow=%s",
-                        result["method"], result["model_version"], experiment or "none", outcome)
-    except (ImportError, OSError, ValueError, KeyError, TypeError) as exc:
+        logger.info("risk method=%s version=%s experimental_version=%s shadow=%s package=%s ms=%.2f",
+                    result["method"], result["model_version"], experiment or "none", outcome,
+                    __version__, (perf_counter() - started) * 1000)
+    except (ImportError, OSError, ValueError, KeyError, TypeError, ArithmeticError) as exc:
+        logger.warning("risk unavailable error=%s ms=%.2f", type(exc).__name__, (perf_counter() - started) * 1000)
         raise RiskUnavailable from exc
     if persist:
         RiskAssessment.objects.update_or_create(child=child, defaults=dict(result, fingerprint=digest))

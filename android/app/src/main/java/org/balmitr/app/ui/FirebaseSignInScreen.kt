@@ -68,6 +68,10 @@ fun FirebaseSignInScreen(onOpenCentres: () -> Unit = {}) {
     val configured = FirebaseApp.getApps(context).isNotEmpty()
 
     LaunchedEffect(session) { loginViewModel.refresh() }
+    val reminder by org.balmitr.app.data.CareReminders.destination.collectAsState()
+    LaunchedEffect(reminder, signedIn) {
+        if (reminder != null && signedIn) onOpenCentres()
+    }
 
     fun exchangeFirebaseUser() {
         val auth = FirebaseAuth.getInstance()

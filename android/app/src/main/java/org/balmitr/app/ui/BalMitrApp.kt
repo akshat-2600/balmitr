@@ -59,7 +59,14 @@ private fun WorkspaceNavigation(navController: androidx.navigation.NavHostContro
             }
         }
         composable("login") { FirebaseSignInScreen(onOpenCentres = { navController.navigate("children") }) }
-        composable("children") { DevicePinGate(onBack = { navController.popBackStack() }) }
+        composable("children") {
+            val leave: () -> Unit = {
+                org.balmitr.app.data.CareReminders.consume()
+                navController.popBackStack()
+            }
+            androidx.activity.compose.BackHandler(onBack = leave)
+            DevicePinGate(onBack = leave)
+        }
     }
 }
 

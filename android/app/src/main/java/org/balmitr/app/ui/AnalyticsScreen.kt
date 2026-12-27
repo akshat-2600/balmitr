@@ -61,7 +61,10 @@ internal fun AnalyticsScreen(model: ChildViewModel, scope: ChildScope, back: () 
     var data by remember(scope, query) { mutableStateOf<DashboardPage?>(null) }
     var loading by remember(scope, query) { mutableStateOf(true) }
     val access by SyncJobs.access.collectAsState()
-    LaunchedEffect(scope, query, refresh, access) {
+    val sync by SyncJobs.progress.collectAsState()
+    val revisions = scope.centres.filter { filter == null || it.id == filter }
+        .map { sync[scope.userId to it.id]?.revision ?: 0L }
+    LaunchedEffect(scope, query, refresh, access, revisions) {
         data = null
         loading = true
         data = try {
