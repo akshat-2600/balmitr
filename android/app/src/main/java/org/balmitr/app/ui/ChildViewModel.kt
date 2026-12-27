@@ -60,7 +60,14 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
     private val care = org.balmitr.app.data.CareRepository(
         retrofit.create(org.balmitr.app.data.network.CareApi::class.java), repository, databases)
     private val foodRepository = FoodRepository(api, repository, databases)
+    private val mutable = MutableStateFlow(ChildScreenState())
     private val risks = RiskRepository(api, repository, databases)
+    internal val analytics = org.balmitr.app.data.AnalyticsRepository(
+        retrofit.create(org.balmitr.app.data.AnalyticsApi::class.java)
+    ) { scope ->
+        mutable.value.scope == scope && session.isCurrent(scope.session) &&
+            scope.centres.none { SyncJobs.revoked(scope, it) }
+    }
 
     internal suspend fun loadRisk(scope: ChildScope, centre: CentreAccess): RiskSnapshot {
         try {
@@ -76,7 +83,7 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
             throw e
         }
     }
-    private val mutable = MutableStateFlow(ChildScreenState())
+
     private var activeJob: Job? = null
     private var foodJob: Job? = null
     val state = mutable.asStateFlow()
@@ -116,6 +123,7 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun clearSensitiveState() {
+        analytics.clear()
         activeJob?.cancel()
         activeJob = null
         foodJob?.cancel()

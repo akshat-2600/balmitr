@@ -91,7 +91,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "login": "10/minute", "refresh": "30/minute", "firebase": "10/minute",
         "sync_push": "30/minute", "sync_pull": "120/minute",
-        "caregiver_code": "6/minute",
+        "caregiver_code": "6/minute", "report_create": "10/minute",
     },
 }
 SIMPLE_JWT = {

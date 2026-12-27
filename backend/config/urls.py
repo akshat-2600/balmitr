@@ -7,6 +7,7 @@ from accounts.views import CurrentUserView, FirebaseExchangeView, LoginView, Log
 from accounts.devices import DeviceView
 from centres.views import AssignmentViewSet, CentreViewSet
 from children.views import ChildViewSet
+from children.analytics_views import AnalyticsView, ExportView, ReportRequestView, ReportStatusView, DownloadView
 from children.caregiver_views import FamilyView, GuidanceView, LinkView, RedeemView
 from children.care_views import InterventionViewSet, ReferralViewSet, TaskViewSet, VisitViewSet
 from children.measurement_views import AssessmentHistoryView, GrowthHistoryView, GrowthTrendView, MeasurementDetailView, MeasurementListView
@@ -26,6 +27,11 @@ router.register("interventions", InterventionViewSet, basename="intervention")
 router.register("referrals", ReferralViewSet, basename="referral")
 
 urlpatterns = [
+    path("api/v1/analytics/centres/", AnalyticsView.as_view(), name="analytics-centres"),
+    path("api/v1/analytics/export/", ExportView.as_view(), name="analytics-export"),
+    path("api/v1/reports/", ReportRequestView.as_view(), name="report-request"),
+    path("api/v1/reports/<uuid:pk>/", ReportStatusView.as_view(), name="report-status"),
+    path("api/v1/reports/<uuid:pk>/download/", DownloadView.as_view(), name="report-download"),
     path("api/v1/children/<uuid:child_id>/caregiver-link/", LinkView.as_view(), name="caregiver-link"),
     path("api/v1/caregiver/redeem/", RedeemView.as_view(), name="caregiver-redeem"),
     path("api/v1/caregiver/children/", FamilyView.as_view(), name="family-summary"),
