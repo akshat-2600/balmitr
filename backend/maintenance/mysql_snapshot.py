@@ -52,7 +52,7 @@ def check_tables(client):
     return len(tables)
 
 
-def restore_drill(path):
+def restore_drill(path, image="mysql:8.0"):
     if digest(path) != path.with_suffix(".sha256").read_text(encoding="ascii").strip():
         raise ValueError("Checksum mismatch")
     # Disposable server, no host mounts, no network and no published ports.
@@ -60,7 +60,7 @@ def restore_drill(path):
     subprocess.run(["docker", "run", "--pull=never", "-d", "--rm", "--network", "none",
                     "--name", name, "-e", "MYSQL_RANDOM_ROOT_PASSWORD=yes",
                     "-e", "MYSQL_DATABASE=verify_snapshot", "-e", "MYSQL_USER=verify",
-                    "-e", "MYSQL_PASSWORD=" + uuid.uuid4().hex, "mysql:8.0"], check=True)
+                    "-e", "MYSQL_PASSWORD=" + uuid.uuid4().hex, image], check=True)
     try:
         cmd = ["docker", "exec", "-i", name, "sh", "-ec"]
         auth = 'export MYSQL_PWD="$MYSQL_PASSWORD"; '
@@ -84,6 +84,7 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=["backup", "restore-drill"])
     parser.add_argument("file", type=Path)
     parser.add_argument("--container", default="balmitr-firebase-13b589a6-db-1")
+    parser.add_argument("--image", choices=("mysql:8.0", "mysql:8.4"), default="mysql:8.0")
     args = parser.parse_args()
     target = args.file.resolve()
     if target.is_relative_to(Path(__file__).resolve().parents[2]) or target.suffix != ".sql":
@@ -91,4 +92,4 @@ if __name__ == "__main__":
     if args.action == "backup":
         backup(args.container, target)
     else:
-        restore_drill(target)
+        restore_drill(target, args.image)

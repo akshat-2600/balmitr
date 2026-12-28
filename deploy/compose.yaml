@@ -1,0 +1,87 @@
+name: balmitr-stage
+x-runtime: &runtime
+  DJANGO_SETTINGS_MODULE: config.settings.staging
+  BALMITR_DATA_MODE: synthetic
+  DJANGO_ALLOWED_HOSTS: ${STAGE_HOST:?}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?}
+  BALMITR_JWT_KEY: ${BALMITR_JWT_KEY:?}
+  MYSQL_DATABASE: balmitr
+  MYSQL_HOST: db
+  MYSQL_USER: app
+  MYSQL_PASSWORD: ${APP_PASSWORD:?}
+  GROWTH_ASSESSMENT_ENABLED: "true"
+
+x-app: &app
+  image: balmitr-stage:${RELEASE_TAG:?}
+  user: "10001:10001"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:size=128m,mode=1777,noexec,nosuid"]
+  depends_on:
+    db:
+      condition: service_healthy
+  networks: [private]
+  environment: *runtime
+  logging:
+    options: {max-size: "10m", max-file: "3"}
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    networks: [private]
+    environment:
+      MYSQL_DATABASE: balmitr
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_ROOT_PASSWORD: ${ROOT_PASSWORD:?}
+      MYSQL_USER: snapshot
+      MYSQL_PASSWORD: ${BACKUP_PASSWORD:?}
+      APP_PASSWORD: ${APP_PASSWORD:?}
+      DDL_PASSWORD: ${DDL_PASSWORD:?}
+    volumes:
+      - stage-db:/var/lib/mysql
+      - ./init.sh:/docker-entrypoint-initdb.d/10-users.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$APP_PASSWORD mysql -h127.0.0.1 -uapp balmitr -e 'SELECT 1' >/dev/null"]
+      interval: 5s
+      retries: 30
+      timeout: 4s
+  web:
+    <<: *app
+    restart: unless-stopped
+    build:
+      context: ../backend
+      dockerfile: Dockerfile.growth
+      additional_contexts:
+        growth: ../ml
+    command: ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--timeout", "60"]
+    environment:
+      <<: *runtime
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-admin.json
+    volumes:
+      - type: bind
+        source: ${FIREBASE_CREDENTIALS_PATH:?}
+        target: /run/secrets/firebase-admin.json
+        read_only: true
+        bind: {create_host_path: false}
+    networks: [private, egress]
+    ports: ["127.0.0.1:8014:8000"]
+  reports:
+    <<: *app
+    restart: unless-stopped
+    command: ["python", "manage.py", "process_reports"]
+  migrate:
+    <<: *app
+    profiles: [ops]
+    environment:
+      <<: *runtime
+      MYSQL_USER: migrator
+      MYSQL_PASSWORD: ${DDL_PASSWORD:?}
+    command: ["python", "manage.py", "migrate", "--plan"]
+networks:
+  private: {internal: true}
+  egress: {}
+volumes:
+  stage-db: {}

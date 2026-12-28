@@ -57,6 +57,39 @@ fun DevicePinGate(onBack: () -> Unit) {
         message = context.getString(if (authorized) R.string.pin_recover_verified else R.string.pin_recover_cancelled)
     }
 
+    val idle = remember(unlocked, recovering, lockGeneration) {
+        IdleLock(android.os.SystemClock.elapsedRealtime())
+    }
+    if (unlocked || recovering) {
+        fun expire() {
+            if (!unlocked && !recovering) return
+            unlocked = false
+            recovering = false
+            changing = false
+            lockGeneration++
+            current = ""; pin = ""; confirm = ""
+            message = context.getString(R.string.idle_lock_message)
+            childModel.clearSensitiveState()
+        }
+        DisposableEffect(context, idle) {
+            val activity = context as? org.balmitr.app.MainActivity
+            activity?.interactionListener = {
+                if (!idle.interact(android.os.SystemClock.elapsedRealtime())) expire()
+            }
+            onDispose { activity?.interactionListener = null }
+        }
+        LaunchedEffect(idle) {
+            while (true) {
+                val wait = idle.remaining(android.os.SystemClock.elapsedRealtime())
+                if (wait == 0L) {
+                    expire()
+                    break
+                }
+                kotlinx.coroutines.delay(wait)
+            }
+        }
+    }
+
     DisposableEffect(context) {
         val lifecycle = (context as? LifecycleOwner)?.lifecycle
         val observer = LifecycleEventObserver { _, event ->

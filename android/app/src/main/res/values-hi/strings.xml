@@ -198,7 +198,6 @@
     <string name="week6_no_curve">कोई संदर्भ वक्र सहेजा नहीं गया है। वृद्धि सेवा उपलब्ध होने पर फिर से लोड करें।</string>
     <string name="week6_invalid_curve">संदर्भ डेटा नहीं दिखाया जा सका।</string>
     <string name="week6_axis">क्षैतिज: %1$s · लंबवत: %2$s</string>
-    <string name="week6_reference_meta">संदर्भ: %1$s · SHA-256: %2$s · सहेजा गया: %3$s</string>
     <string name="week6_chart_bounds">क्षैतिज सीमा: %1$s–%2$s · लंबवत सीमा: %3$s–%4$s</string>
     <string name="week6_legend">संदर्भ रेखाएँ: −3, −2, माध्यिका, +2, +3 मानक विचलन। हरे बिंदु दर्ज माप दिखाते हैं।</string>
     <string name="week6_measurement_table">माप का विवरण</string>

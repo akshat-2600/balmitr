@@ -95,6 +95,9 @@ object SyncJobs {
     }
 }
 
+internal fun needsFullPull(now: Long, previous: Long?): Boolean =
+    previous == null || previous <= 0 || previous > now || now - previous >= TimeUnit.DAYS.toMillis(1)
+
 internal class SyncEngine(private val api: ChildApi, private val children: ChildRepository,
                           private val databases: AccountDatabaseFactory) {
     suspend fun fetch(scope: ChildScope, centre: CentreAccess, childId: String? = null): Int =
@@ -142,7 +145,7 @@ internal class SyncEngine(private val api: ChildApi, private val children: Child
                 val outbox = SyncOutbox(db, api, scope, centre, ::guard)
                 val pull = SyncPull(db, api, scope, centre, ::guard)
                 val now = System.currentTimeMillis()
-                val full = now - (dao.mark(centre.id, "full")?.at ?: 0L) >= TimeUnit.DAYS.toMillis(1)
+                val full = needsFullPull(now, dao.mark(centre.id, "full")?.at)
                 val writable = scope.role in setOf("aww", "admin")
                 var count = 0
                 if (writable && only != "measurement") count += outbox.send(outbox.registrations())

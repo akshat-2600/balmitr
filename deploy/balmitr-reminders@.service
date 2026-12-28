@@ -1,0 +1,16 @@
+[Unit]
+Description=BalMitr staging follow-up reminders for AWW %i
+Requires=docker.service
+Wants=network-online.target
+After=docker.service network-online.target
+StartLimitIntervalSec=30min
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/balmitr/deploy
+ExecStart=/usr/bin/docker compose --env-file /etc/balmitr/stage.env -f compose.yaml -f compose.small.yaml exec -T web python manage.py send_follow_up_reminders --user-id=%i --apply
+Restart=on-failure
+RestartSec=5min
+TimeoutStartSec=3min
+UMask=0077

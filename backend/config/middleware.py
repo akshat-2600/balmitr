@@ -16,6 +16,7 @@ class RequestIdMiddleware:
         response["X-Request-ID"] = str(request.request_id)
         if request.path_info.startswith("/api/v1/"):
             response["X-API-Version"] = "1"
+            response["Cache-Control"] = "private, no-store"
             if response.status_code >= 400:
                 # Keep existing field errors, localized messages and domain codes intact.
                 response["X-Error-Code"] = {

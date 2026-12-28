@@ -5,10 +5,11 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential default-libmysqlclient-dev pkg-config \
     && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt 'setuptools>=68'
+RUN pip install --no-cache-dir -r requirements.txt 'setuptools==80.9.0' 'wheel==0.46.3'
 COPY --from=growth /pyproject.toml /opt/balmitr-growth/pyproject.toml
 COPY --from=growth /balmitr_ml /opt/balmitr-growth/balmitr_ml
-RUN pip install --no-cache-dir --no-deps --no-build-isolation /opt/balmitr-growth
+RUN pip install --no-cache-dir --no-deps --no-build-isolation /opt/balmitr-growth && pip check
+RUN python -c "from balmitr_ml import __version__; from balmitr_ml.risk_history import summarize_risk; assert __version__ == '0.6.0' and summarize_risk([])['level'] == 'unknown'"
 COPY . .
 EXPOSE 8000
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]

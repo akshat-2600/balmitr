@@ -7,7 +7,17 @@ plugins {
 }
 
 // The app can still build before a developer supplies their Firebase config.
-if (file("google-services.json").exists()) {
+val stagingHost = providers.gradleProperty("balmitrStagingHost").orNull
+fun signingSecret(name: String) = providers.environmentVariable(name).orNull
+    ?.takeIf { it.isNotBlank() } ?: error("Missing $name for staging release")
+
+if (stagingHost != null) {
+    require(stagingHost.length <= 253 && Regex("""(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}""").matches(stagingHost)) {
+        "Supply a lowercase staging DNS hostname without scheme, port or path"
+    }
+    require(file("src/staging/google-services.json").isFile) { "Register org.balmitr.app.staging in Firebase first" }
+}
+if (file("google-services.json").exists() || stagingHost != null) {
     apply(plugin = "com.google.gms.google-services")
 }
 
@@ -22,8 +32,31 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    signingConfigs {
+        if (stagingHost != null) create("rc") {
+            val keyFile = file(signingSecret("BALMITR_STORE_FILE")).canonicalFile
+            require(keyFile.isFile && !keyFile.toPath().startsWith(rootDir.parentFile.canonicalFile.toPath()))
+            storeFile = keyFile
+            storePassword = signingSecret("BALMITR_STORE_PASSWORD")
+            keyAlias = signingSecret("BALMITR_KEY_ALIAS")
+            keyPassword = signingSecret("BALMITR_KEY_PASSWORD")
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (stagingHost != null) signingConfig = signingConfigs.getByName("rc")
+        }
+    }
     flavorDimensions += "environment"
     productFlavors {
+        if (stagingHost != null) create("staging") {
+            dimension = "environment"
+            applicationIdSuffix = ".staging"
+            versionNameSuffix = "-rc"
+            buildConfigField("String", "BASE_URL", "\"https://$stagingHost/api/v1/\"")
+        }
         create("dev") {
             dimension = "environment"
             applicationIdSuffix = ".dev"
@@ -38,6 +71,16 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+}
+
+androidComponents {
+    beforeVariants { variant ->
+        variant.enable = when (variant.productFlavors.single().second) {
+            "dev" -> variant.buildType == "debug"
+            "staging" -> variant.buildType == "release"
+            else -> false
+        }
+    }
 }
 
 dependencies {
