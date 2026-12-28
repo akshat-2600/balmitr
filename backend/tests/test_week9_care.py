@@ -101,7 +101,7 @@ class CareTests(TestCase):
 
     def test_revocation_and_consent(self):
         url = self.task()
-        self.assertEqual(self.client.get(url)["Cache-Control"], "no-store")
+        self.assertEqual(self.client.get(url)["Cache-Control"], "private, no-store")
         self.child.consent_status = "withdrawn"
         self.child.save()
         self.assertEqual(self.client.get(url).status_code, 404)

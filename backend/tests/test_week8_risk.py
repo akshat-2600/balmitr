@@ -87,7 +87,7 @@ class RiskTests(TestCase):
         call_command("recompute_risk", centre=self.centre.pk, apply=True)
         self.assertEqual(RiskAssessment.objects.get().level, "watch")
         page = self.client.get(self.url, {"level": "watch"})
-        self.assertEqual(page["Cache-Control"], "no-store")
+        self.assertEqual(page["Cache-Control"], "private, no-store")
         row = page.data["results"][0]
         self.assertEqual(row["method"], "rules")
         self.assertTrue(row["model_version"])

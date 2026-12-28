@@ -59,6 +59,9 @@ class Private(APIView):
 
 
 def filtered(request, schema):
+    # QueryDict otherwise silently picks the last centre or period.
+    if any(len(values) != 1 for _, values in request.query_params.lists()):
+        raise ValidationError("Specify each filter only once.")
     params = schema(data=request.query_params)
     params.is_valid(raise_exception=True)
     data = params.validated_data

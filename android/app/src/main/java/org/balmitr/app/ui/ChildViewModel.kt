@@ -137,7 +137,9 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
             val scope = try {
                 repository.authorize()
             } catch (offline: org.balmitr.app.data.ProfileOffline) {
-                family.offlineScope(org.balmitr.app.data.Language.current(getApplication<Application>())) ?: throw offline
+                repository.offlineAwwScope()
+                    ?: family.offlineScope(org.balmitr.app.data.Language.current(getApplication<Application>()))
+                    ?: throw offline
             }
             if (scope.role == "caregiver") return@run ChildScreenState(scope = scope)
             val centre = scope.centres.firstOrNull()
@@ -226,6 +228,8 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
                 }
             } catch (error: CancellationException) {
                 throw error
+            } catch (_: org.balmitr.app.data.ProfileOffline) {
+                mutable.value = ChildScreenState(message = label(R.string.sync_offline_unlock_required))
             } catch (_: CentreAccessRevokedException) {
                 mutable.value = ChildScreenState(message = label(R.string.w8_changed))
             } catch (_: Exception) {
@@ -277,6 +281,7 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun revokeFoodAccess(scope: ChildScope, centre: CentreAccess) {
         if (mutable.value.scope == scope && mutable.value.centre == centre) {
+            repository.invalidateOfflineAccess(scope)
             clearSensitiveState()
             mutable.value = ChildScreenState(message = label(R.string.food_access_changed))
         }

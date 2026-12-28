@@ -31,7 +31,7 @@ class RecommendationBoundaryTests(TestCase):
         self.client.force_authenticate(self.worker)
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 503)
-        self.assertEqual(response["Cache-Control"], "no-store")
+        self.assertEqual(response["Cache-Control"], "private, no-store")
 
     def test_unreviewed_or_missing_inputs_are_never_sent_to_engine(self):
         valid = {"result": {"ok": True}, "foods": [{"reviewed": True}],

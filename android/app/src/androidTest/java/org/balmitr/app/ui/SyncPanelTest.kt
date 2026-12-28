@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -61,6 +62,54 @@ class SyncPanelTest {
         compose.onNodeWithText(context.getString(R.string.sync_limited)).assertExists()
         compose.onNodeWithText(context.getString(R.string.sync_now)).performScrollTo().assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(1, attempts) }
+    }
+
+    @Test fun syncStatusTextMaintainsContrast() {
+        lateinit var colors: androidx.compose.material3.ColorScheme
+        compose.setContent { BalMitrTheme { colors = androidx.compose.material3.MaterialTheme.colorScheme } }
+        compose.runOnIdle {
+            for ((text, background) in listOf(
+                colors.onError to colors.error,
+                colors.onSurface to colors.tertiaryContainer,
+                colors.onPrimaryContainer to colors.primaryContainer,
+                colors.onSurfaceVariant to colors.surface
+            )) {
+                val a = text.luminance()
+                val b = background.luminance()
+                val ratio = (maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f)
+                org.junit.Assert.assertTrue("Sync status contrast was $ratio", ratio >= 4.5f)
+            }
+        }
+    }
+
+    @Test fun deniedAppearsOnceAndDisablesRetry() {
+        val denied = SyncProgress("denied", 0, 1, null, mapOf(("child" to "stub") to "denied"))
+        compose.setContent { BalMitrTheme { SyncPanel(denied, LinkState.CONNECTED, false) {} } }
+        compose.onAllNodesWithText(context.getString(R.string.sync_denied)).assertCountEquals(1)
+        compose.onNodeWithText(context.getString(R.string.sync_now)).assertIsNotEnabled()
+    }
+
+    @Test fun reconnectDoesNotAnnounceSuccessBeforeAssessmentsRefresh() {
+        val link = androidx.compose.runtime.mutableStateOf(LinkState.OFFLINE)
+        val progress = androidx.compose.runtime.mutableStateOf(
+            SyncProgress("idle", 0, 0, 1000L, assessmentsPending = true)
+        )
+        compose.setContent {
+            BalMitrTheme {
+                SyncPanel(progress.value, link.value, false) {
+                    progress.value = progress.value.copy(assessmentsPending = false)
+                }
+            }
+        }
+        val action = compose.onNodeWithText(context.getString(R.string.sync_now))
+        val success = compose.onNodeWithText(context.getString(R.string.design_status_synced))
+        action.assertIsNotEnabled()
+        compose.runOnIdle { link.value = LinkState.LIMITED }
+        compose.onNodeWithText(context.getString(R.string.sync_assessments_pending)).assertExists()
+        success.assertDoesNotExist()
+        action.assertIsEnabled().performClick()
+        success.assertExists()
+        compose.onNodeWithText(context.getString(R.string.sync_assessments_pending)).assertDoesNotExist()
     }
 
     @Test fun runningDisablesRepeatAndDoesNotShowSuccess() {

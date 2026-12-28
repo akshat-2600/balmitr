@@ -140,15 +140,16 @@ def suggest_foods(child, foods=None, rules=None, top_n=3, rotate=0, reviewed_onl
         wanted |= set(rules["priority_tags"].get(f, []))
     avoid = set(rules["deprioritise_tags_for_overweight"]) if "overweight" in focus else set()
     allowed_diets = DIET_ALLOWS[child.get("diet", "veg")]
-    allergens = set(child.get("exclude_allergens") or [])
-    excluded_ids = set(child.get("exclude_food_ids") or [])
+    allergens = {item.strip().casefold() for item in child.get("exclude_allergens") or []}
+    excluded_ids = {item.strip().casefold() for item in child.get("exclude_food_ids") or []}
     max_band = child.get("max_price_band")
     season = child.get("season")
 
     def usable(food):
-        if food["food_id"] in excluded_ids or food["min_age_months"] > age:
+        if food["food_id"].strip().casefold() in excluded_ids or food["min_age_months"] > age:
             return False
-        if food["diet"] not in allowed_diets or (food["allergens"] & allergens):
+        if food["diet"] not in allowed_diets or any(
+                label.strip().casefold() in allergens for label in food["allergens"]):
             return False
         if reviewed_only and not food["reviewed"]:
             return False

@@ -21,6 +21,19 @@ class DatabaseTest {
     }
     @After fun close() = db.close()
 
+    @Test fun pendingAssessmentMarkersStayScopedUntilBothClear() = runBlocking {
+        val dao = db.syncDao()
+        dao.put(SyncMark("a", "growth:one", "pending"))
+        dao.put(SyncMark("a", "risk", "pending"))
+        dao.put(SyncMark("a", "last", "ok"))
+        assertEquals(false, dao.hasPendingAssessments("b"))
+        assertEquals(true, dao.hasPendingAssessments("a"))
+        dao.remove("a", "risk")
+        assertEquals(true, dao.hasPendingAssessments("a"))
+        dao.remove("a", "growth:one")
+        assertEquals(false, dao.hasPendingAssessments("a"))
+    }
+
     @Test fun riskCacheRequiresConsentAndMatchingCentre() = runBlocking {
         db.centreDao().insert(CentreEntity("a", "Synthetic centre"))
         db.childDao().insert(child("child-a", "a").copy(serverId = "s", consentStatus = "recorded"))
