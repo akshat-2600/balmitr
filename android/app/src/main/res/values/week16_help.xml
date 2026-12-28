@@ -1,0 +1,11 @@
+<resources>
+    <string name="help_title">About and help</string>
+    <string name="help_version">BalMitr · Version %1$s</string>
+    <string name="help_scope">A college project for tracking child growth and follow-up visits. Use fictional records only. Growth, risk and food guidance are for demonstration and cannot diagnose or prescribe treatment.</string>
+    <string name="help_worker">Choose your centre, open Children and check for an existing record. Confirm consent before recording a visit. Check the date and units before saving.</string>
+    <string name="help_supervisor">Choose a month and centre in Analytics. Check how many children were measured before comparing results. Share reports only with authorised people.</string>
+    <string name="help_family">Ask your Anganwadi worker for a private invitation code. Enter it while online to see the linked child’s summary and next visit. Ask the worker to correct mistakes.</string>
+    <string name="help_sync">Pending changes stay on this device. Reconnect and check the sync status before entering a visit again. If results are pending, wait for the updated assessment. Do not clear app data.</string>
+    <string name="help_access">Access and privacy</string>
+    <string name="help_access_body">If offline access expires, reconnect and retry. For missing access, ask your centre supervisor. Keep your PIN and codes private. Use the language button at the top to switch between English and Hindi.</string>
+</resources>

@@ -28,8 +28,8 @@ android {
         applicationId = "org.balmitr.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -54,12 +54,12 @@ android {
         if (stagingHost != null) create("staging") {
             dimension = "environment"
             applicationIdSuffix = ".staging"
-            versionNameSuffix = "-rc"
             buildConfigField("String", "BASE_URL", "\"https://$stagingHost/api/v1/\"")
         }
         create("dev") {
             dimension = "environment"
             applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
             val usbBackend = providers.gradleProperty("balmitrUsbBackend").orNull == "true"
             val host = if (usbBackend) "127.0.0.1" else "10.0.2.2"
             buildConfigField("String", "BASE_URL", "\"http://$host:8000/api/v1/\"")
