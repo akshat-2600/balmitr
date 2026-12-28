@@ -1,0 +1,1297 @@
+{
+  "info": {
+    "name": "BalMitr 1.0.0 · Synthetic data",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Use local variables. Set request_json from openapi.json for custom writes. Select individual operations. Never run the whole collection."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000/api/v1"
+    },
+    {
+      "key": "language",
+      "value": "en"
+    },
+    {
+      "key": "month",
+      "value": "2026-12"
+    },
+    {
+      "key": "centre_id",
+      "value": ""
+    },
+    {
+      "key": "child_id",
+      "value": ""
+    },
+    {
+      "key": "access_token",
+      "value": ""
+    },
+    {
+      "key": "username",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "firebase_token",
+      "value": ""
+    },
+    {
+      "key": "refresh_token",
+      "value": ""
+    },
+    {
+      "key": "request_json",
+      "value": ""
+    },
+    {
+      "key": "assignment_id",
+      "value": ""
+    },
+    {
+      "key": "day",
+      "value": ""
+    },
+    {
+      "key": "measurement_id",
+      "value": ""
+    },
+    {
+      "key": "meal_context",
+      "value": ""
+    },
+    {
+      "key": "receipt",
+      "value": ""
+    },
+    {
+      "key": "recipient_id",
+      "value": ""
+    },
+    {
+      "key": "installation_id",
+      "value": ""
+    },
+    {
+      "key": "fcm_token",
+      "value": ""
+    },
+    {
+      "key": "invitation",
+      "value": ""
+    },
+    {
+      "key": "report_id",
+      "value": ""
+    },
+    {
+      "key": "task_id",
+      "value": ""
+    },
+    {
+      "key": "visit_id",
+      "value": ""
+    },
+    {
+      "key": "referral_id",
+      "value": ""
+    },
+    {
+      "key": "intervention_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "auth",
+      "item": [
+        {
+          "name": "POST auth/login/",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST auth/firebase/",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/firebase/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_token\": \"{{firebase_token}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST auth/logout/",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST auth/refresh/",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/refresh/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "users",
+      "item": [
+        {
+          "name": "GET users/me/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/users/me/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "centres",
+      "item": [
+        {
+          "name": "GET centres/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/centres/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "POST centres/",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/centres/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Synthetic QA\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET centres/{id}/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/centres/{{centre_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "PUT centres/{id}/",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/centres/{{centre_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{request_json}}"
+            }
+          }
+        },
+        {
+          "name": "PATCH centres/{id}/",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/centres/{{centre_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{request_json}}"
+            }
+          }
+        },
+        {
+          "name": "DELETE centres/{id}/",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/centres/{{centre_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET centres/{id}/risk/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/centres/{{centre_id}}/risk/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "centre-assignments",
+      "item": [
+        {
+          "name": "GET centre-assignments/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/centre-assignments/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "POST centre-assignments/",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/centre-assignments/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{request_json}}"
+            }
+          }
+        },
+        {
+          "name": "DELETE centre-assignments/{id}/",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/centre-assignments/{{assignment_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "children",
+      "item": [
+        {
+          "name": "GET children/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/children/?centre_id={{centre_id}}",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "POST children/",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/children/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_uuid\": \"{{$guid}}\",\n  \"centre_id\": \"{{centre_id}}\",\n  \"name\": \"Synthetic QA\",\n  \"date_of_birth\": \"2025-01-01\",\n  \"sex\": \"F\",\n  \"guardian\": {\n    \"name\": \"Synthetic guardian\"\n  },\n  \"consent\": {\n    \"status\": \"pending\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "GET children/deleted/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/children/deleted/?centre_id={{centre_id}}",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET children/{id}/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/children/{{child_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "PUT children/{id}/",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/children/{{child_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{request_json}}"
+            }
+          }
+        },
+        {
+          "name": "DELETE children/{id}/",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/children/{{child_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET children/{id}/consent-history/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/children/{{child_id}}/consent-history/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET children/{id}/measurements/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/children/{{child_id}}/measurements/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "POST children/{id}/measurements/",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/children/{{child_id}}/measurements/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_uuid\": \"{{$guid}}\",\n  \"measurement_date\": \"{{day}}\",\n  \"weight_kg\": 10,\n  \"length_height_cm\": 78,\n  \"position\": \"lying\",\n  \"oedema\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "GET children/{id}/measurements/{id}/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/children/{{child_id}}/measurements/{{measurement_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "PUT children/{id}/measurements/{id}/",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/children/{{child_id}}/measurements/{{measurement_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{request_json}}"
+            }
+          }
+        },
+        {
+          "name": "DELETE children/{id}/measurements/{id}/",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/children/{{child_id}}/measurements/{{measurement_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET children/{id}/growth-history/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/children/{{child_id}}/growth-history/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET children/{id}/assessment-history/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/children/{{child_id}}/assessment-history/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET children/{id}/growth-trend/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/children/{{child_id}}/growth-trend/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET children/{id}/recommendations/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/children/{{child_id}}/recommendations/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "POST children/{id}/recommendations/",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/children/{{child_id}}/recommendations/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"context\": \"{{meal_context}}\",\n  \"diet\": \"veg\",\n  \"exclude_allergens\": [],\n  \"confirmed\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "POST children/{id}/recommendations/feedback/",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/children/{{child_id}}/recommendations/feedback/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"receipt\": \"{{receipt}}\",\n  \"helpful\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "GET children/{id}/risk/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/children/{{child_id}}/risk/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "POST children/{id}/caregiver-link/",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/children/{{child_id}}/caregiver-link/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"recipient\": {{recipient_id}}}"
+            }
+          }
+        },
+        {
+          "name": "DELETE children/{id}/caregiver-link/",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/children/{{child_id}}/caregiver-link/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "growth",
+      "item": [
+        {
+          "name": "GET growth/reference-curves/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/growth/reference-curves/?indicator=wfa&sex=F",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "foods",
+      "item": [
+        {
+          "name": "GET foods/catalogue/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/foods/catalogue/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "devices",
+      "item": [
+        {
+          "name": "PUT devices/{id}/",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/devices/{{installation_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{fcm_token}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE devices/{id}/",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/devices/{{installation_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "sync",
+      "item": [
+        {
+          "name": "POST sync/push/",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/sync/push/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{request_json}}"
+            }
+          }
+        },
+        {
+          "name": "GET sync/pull/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/sync/pull/?centre_id={{centre_id}}&entity_type=child",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "caregiver",
+      "item": [
+        {
+          "name": "POST caregiver/redeem/",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/caregiver/redeem/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{invitation}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET caregiver/children/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/caregiver/children/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET caregiver/guidance/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/caregiver/guidance/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "analytics",
+      "item": [
+        {
+          "name": "GET analytics/centres/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/analytics/centres/?month={{month}}&centre_id={{centre_id}}",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET analytics/export/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/analytics/export/?month={{month}}&centre_id={{centre_id}}",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "reports",
+      "item": [
+        {
+          "name": "POST reports/",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/reports/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"centre_id\": \"{{centre_id}}\",\n  \"month\": \"{{month}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET reports/{id}/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/{{report_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET reports/{id}/download/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/{{report_id}}/download/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "follow-up-tasks",
+      "item": [
+        {
+          "name": "GET follow-up-tasks/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/follow-up-tasks/?centre_id={{centre_id}}",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "POST follow-up-tasks/",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/follow-up-tasks/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"child_id\": \"{{child_id}}\",\n  \"due_on\": \"{{day}}\",\n  \"reason\": \"Synthetic review\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET follow-up-tasks/{id}/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/follow-up-tasks/{{task_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "PATCH follow-up-tasks/{id}/",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/follow-up-tasks/{{task_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{request_json}}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "home-visits",
+      "item": [
+        {
+          "name": "GET home-visits/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/home-visits/?centre_id={{centre_id}}",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "POST home-visits/",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/home-visits/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"child_id\": \"{{child_id}}\",\n  \"visited_on\": \"{{day}}\",\n  \"observations\": \"Synthetic visit\",\n  \"counselling\": \"Synthetic note\",\n  \"notes\": \"\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET home-visits/{id}/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/home-visits/{{visit_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "PATCH home-visits/{id}/",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/home-visits/{{visit_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{request_json}}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "referrals",
+      "item": [
+        {
+          "name": "GET referrals/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/referrals/?centre_id={{centre_id}}",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "POST referrals/",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/referrals/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"child_id\": \"{{child_id}}\",\n  \"destination\": \"Synthetic clinic\",\n  \"reason\": \"Synthetic review\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET referrals/{id}/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/referrals/{{referral_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "PATCH referrals/{id}/",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/referrals/{{referral_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{request_json}}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "interventions",
+      "item": [
+        {
+          "name": "GET interventions/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/interventions/?centre_id={{centre_id}}",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "POST interventions/",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/interventions/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"child_id\": \"{{child_id}}\",\n  \"occurred_on\": \"{{day}}\",\n  \"description\": \"Synthetic review\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET interventions/{id}/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/interventions/{{intervention_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "PATCH interventions/{id}/",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/interventions/{{intervention_id}}/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{request_json}}"
+            }
+          }
+        },
+        {
+          "name": "GET interventions/{id}/outcome/",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/interventions/{{intervention_id}}/outcome/",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

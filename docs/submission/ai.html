@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BalMitr • AI methods and viva</title>
+<style>
+*{box-sizing:border-box}html{scroll-snap-type:y proximity}body{margin:0;font:clamp(18px,2.1vw,36px)/1.4 "Segoe UI",sans-serif;color:#153840}
+section{min-height:100vh;padding:6vh 9vw;display:flex;flex-direction:column;justify-content:center;scroll-snap-align:start}
+section:nth-child(odd){background:#eef7f4}h1,h2{font-size:1.95em;line-height:1.1;letter-spacing:-.03em;max-width:25em;margin:.45em 0}
+p{max-width:44em;margin:.45em 0}small,b,th{color:#006654}small{font-size:.68em;letter-spacing:.045em}footer{margin-top:2em;font-size:.62em}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.9em}th,td{padding:.55em .12em;border-bottom:1px solid #94b3aa;text-align:right}th:first-child,td:first-child{text-align:left}
+strong{font-size:3em;color:#006654;line-height:1.25}
+@media(max-width:600px){section{padding:5vh 5vw}table{font-size:.77em}}
+@page{size:landscape;margin:0}@media print{html{scroll-snap-type:none}section{min-height:0;height:99vh;break-after:page;font-size:18pt}section:last-child{break-after:auto}}
+</style>
+<section><small>BalMitr 1.0.0 &nbsp; / &nbsp; 01 &nbsp; Growth and follow-up</small>
+<h1>How a visit changes follow-up priority</h1>
+<p>On the phone, the worker sees a provisional growth result. After sync, the server checks the visit against WHO growth references and updates the child’s history.</p>
+<p>In one synthetic case, a lower weight at the next visit changed the priority from <b>low to watch</b>. The worker could see the reason for the change.</p>
+<footer>Week 8 synthetic visit test · Growth package 0.6.0 · Provisional rules 0.1.0</footer></section>
+<section><small>02 &nbsp; Offline research</small><h2>How well did survey features identify current growth status?</h2>
+<p>We kept entire survey clusters together when splitting NFHS-5 records. The baseline used age and sex.</p>
+<table><thead><tr><th>Outcome</th><th>Baseline AUC</th><th>Holdout AUC</th><th>95% interval</th></tr></thead>
+<tbody><tr><td>Stunting</td><td>0.571</td><td>0.635</td><td>0.629–0.640</td></tr>
+<tr><td>Underweight</td><td>0.545</td><td>0.622</td><td>0.616–0.628</td></tr>
+<tr><td>Wasting</td><td>0.558</td><td>0.580</td><td>0.573–0.586</td></tr></tbody></table>
+<p>The largest gain was for stunting. The survey measured current status, so future deterioration remains untested.</p>
+<footer>Source · docs/ml/17_week8_risk_evaluation.md</footer></section>
+<section><small>03 &nbsp; Limits of prediction</small><h2>Who would a cutoff miss?</h2>
+<strong>71%</strong><p>of stunting cases fell outside the highest-ranked fifth of the holdout sample.</p>
+<p>Wealth and maternal education influenced the forest’s scores. Using these scores to limit services could reinforce existing disadvantages.</p>
+<p>BalMitr keeps this model offline. The app explains visit-based rules and shows when evidence is insufficient.</p>
+<footer>Sources · Week 8 evaluation and Week 13 model card · 100% − 29% captured = 71% missed</footer></section>
+<section><small>04 &nbsp; Viva questions</small><h2>What can we conclude?</h2>
+<p><b>Why split by survey cluster?</b><br>People in the same cluster may share local conditions. Holding out whole clusters reduces overlap.</p>
+<p><b>Does an AUC of 0.635 mean 63.5% accuracy?</b><br>No. AUC measures how often a case ranks above a non-case across pairs, counting ties as half.</p>
+<p><b>Why can guidance be unavailable?</b><br>Missing consent, stale measurements or unreviewed content can make a recommendation inappropriate.</p>
+<p><b>What would validate a forecast?</b><br>Define a future outcome and time window, then evaluate later visits from independent children and sites.</p></section></html>

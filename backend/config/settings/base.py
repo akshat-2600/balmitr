@@ -102,7 +102,7 @@ SIMPLE_JWT = {
 }
 SPECTACULAR_SETTINGS = {
     "TITLE": "BalMitr API",
-    "VERSION": "0.1.0",
+    "VERSION": "1.0.0",
     "ENUM_NAME_OVERRIDES": {"ReferralStatusEnum": "children.care_serializers.REFERRAL_STATUSES"},
 }
 LOGGING = {

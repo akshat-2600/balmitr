@@ -217,12 +217,14 @@ description, case count or aggregate agreement report was supplied.
 
 ## Release decision
 
-Pending. Each owner records name, build, date and decision below after retest.
+The project owner confirmed sign-off from all five members and closure of
+critical and high findings for Week 15. Individual signatures, dates and
+build hashes were not supplied. Week 16 final-build acceptance is separate.
 
 | Owner | Name | Build | Date | Decision |
 |---|---|---|---|---|
-| S1 | | | | Pending |
-| S2 | | | | Pending |
-| S3 | | | | Pending |
-| S4 | | | | Pending |
-| S5 | | | | Pending |
+| S1 | | | | Approved (owner confirmation) |
+| S2 | | | | Approved (owner confirmation) |
+| S3 | | | | Approved (owner confirmation) |
+| S4 | | | | Approved (owner confirmation) |
+| S5 | | | | Approved (owner confirmation) |

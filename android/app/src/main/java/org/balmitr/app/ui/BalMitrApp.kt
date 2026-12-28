@@ -1,6 +1,9 @@
 package org.balmitr.app.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.platform.LocalContext
 import org.balmitr.app.data.Language
@@ -39,10 +42,14 @@ fun BalMitrApp() {
     val activity = LocalContext.current as? android.app.Activity
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         if (activity != null) {
-            androidx.compose.material3.TextButton(modifier = Modifier.align(Alignment.End), onClick = {
-                Language.select(activity, if (Language.current(activity) == "hi") "en" else "hi")
-                activity.recreate()
-            }) { Text(stringResource(R.string.w11_switch)) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                HelpButton(Modifier.weight(1f))
+                androidx.compose.material3.TextButton(onClick = {
+                    Language.select(activity, if (Language.current(activity) == "hi") "en" else "hi")
+                    activity.recreate()
+                }) { Text(stringResource(R.string.w11_switch)) }
+            }
         }
         WorkspaceNavigation(navController, Modifier.weight(1f))
     }
