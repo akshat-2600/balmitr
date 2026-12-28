@@ -1,5 +1,5 @@
 [Unit]
-Description=Daily staging backup with isolated verification
+Description=Daily BalMitr staging backup
 
 [Timer]
 OnCalendar=*-*-* 02:15:00 UTC

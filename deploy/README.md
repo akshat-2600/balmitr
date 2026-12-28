@@ -69,7 +69,21 @@ Expect 401 with HTTPS, HSTS and private no-store headers. Check HTTP redirects, 
 
 After registering a synthetic child in the staging app, run `stage exec -T web python manage.py audit_integration --explain`. Review the centre and visit query plans. The development-only seed command is intentionally disabled.
 
+## Staging reminder timer
+
+Use the numeric staging AWW user ID as the systemd instance. Verify the account, device registration and due synthetic task first. Run `stage exec -T web python manage.py send_follow_up_reminders --user-id "$AWW_ID"` without --apply. Confirm the device count. Install the reminder templates in /etc/systemd/system and verify both instantiated units with systemd-analyze verify. Starting the service sends real FCM messages to eligible installations of that account. Check the notification and follow-up route on the phone before enabling the timer. A successful command with zero eligible devices does not verify delivery.
+
+The daily 03:30 UTC timer matches 09:00 India time. Persistent timers can catch up after downtime. Django checks due dates and duplicate claims by UTC date at execution. A missed day is not replayed individually. Check journalctl after restarts. Disable with `sudo systemctl disable --now "balmitr-reminders@${AWW_ID}.timer"` and stop the matching service if a retry is pending. Keep the Windows development task separate from staging.
+
 ## Backups and maintenance
+
+### Small EC2 alternative
+
+Only after verifying encrypted root EBS storage, install balmitr-backup-small.conf as /etc/systemd/system/balmitr-backup.service.d/small.conf. This opt-in mode uses the existing backup service and timer, stores completed pairs in root-only /var/lib/balmitr-snapshots/UTC_TIMESTAMP, and skips the on-host restore. It reserves at least 2 GiB by checking for 2.25 GiB before each dump and limiting each file to 256 MiB. Concurrent writes can consume space independently. Monitor free space and failed service runs. No automatic pruning. Stop the timer if storage is low and archive verified copies before an approved retention cleanup.
+
+Pull each required snapshot using deploy/fetch_snapshot.py with the timestamp, an encrypted destination outside Git, --key and --host. The host must already be trusted by SSH. The tool checks transfer integrity and refuses to overwrite a previous download. Verify the downloaded stage.sql on a trusted workstation using backend/maintenance/mysql_snapshot.py restore-drill with --image mysql:8.4. Compare counts with the source taken during a write pause. Copy off host before terminating EC2. Recovery from host loss depends on these independent copies. A database dump does not include deployment secrets.
+
+### Standard mode with a separate volume
 
 Mount an encrypted, root-only volume at /srv/balmitr-backups. Set an approved backup retention policy, capacity alarm and independent encrypted off-host replication before enabling the timer. SQL files contain sensitive data. Checksums detect corruption, so keep the trusted digest separately. Restore only trusted snapshots. The drill uses a disposable server with no network and checks every base table. Compare the three counts to the source taken during a write pause. This is a logical backup of Django tables and excludes triggers, routines and grants.
 

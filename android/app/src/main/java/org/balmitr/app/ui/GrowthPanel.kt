@@ -87,8 +87,6 @@ fun GrowthPanel(scope: ChildScope, centre: CentreAccess, child: ChildEntity, mod
         else if (chart == null) Text(stringResource(R.string.week6_invalid_curve), color = MaterialTheme.colorScheme.error)
         else {
             Text(stringResource(R.string.week6_axis, curve.xUnit, curve.yUnit), style = MaterialTheme.typography.bodyMedium)
-            val fetched = remember(curve.fetchedAt) { java.text.DateFormat.getDateTimeInstance().format(java.util.Date(curve.fetchedAt)) }
-            Text(stringResource(R.string.week6_reference_meta, curve.referenceVersion, curve.tableSha256, fetched), style = MaterialTheme.typography.bodySmall)
             val plotValues = chart.reference.flatMap { it.values } + chart.observed.map { it.y }
             val low = plotValues.minOrNull() ?: 0.0
             val high = plotValues.maxOrNull() ?: 0.0

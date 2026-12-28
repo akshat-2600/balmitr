@@ -198,7 +198,6 @@
     <string name="week6_no_curve">No reference curve is cached. Refresh when the growth service is available.</string>
     <string name="week6_invalid_curve">Reference data could not be displayed.</string>
     <string name="week6_axis">Horizontal: %1$s · Vertical: %2$s</string>
-    <string name="week6_reference_meta">Reference: %1$s · SHA-256: %2$s · Cached: %3$s</string>
     <string name="week6_chart_bounds">Horizontal range: %1$s–%2$s · vertical range: %3$s–%4$s</string>
     <string name="week6_legend">Reference lines: −3, −2, median, +2, +3 SD. Green points: recorded measurements.</string>
     <string name="week6_measurement_table">Measurement details</string>

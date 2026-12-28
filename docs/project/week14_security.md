@@ -8,7 +8,23 @@ Local verification recorded from the developer's terminal output on feature/week
 - Android devDebug app and instrumentation APKs built. Lint and JVM unit tests passed.
 - The developer reported that the physical-device devDebug checks passed, including PIN timeout, background lock, recents and screenshot protection, Hindi messaging, offline access, reconnect sync, performance and crash checks. Frame metrics and crash logs were not supplied. Repeat on the signed staging build.
 
-Staging deployment, backup restoration on staging, signed RC verification, independent security review and the five-person smoke run remain open. No production approval.
+Independent security review and the five-person smoke run remain open. No production approval.
+
+## Staging recovery
+
+EC2 created snapshot `20261227T205854Z`. The source counts were 1 child, 1 measurement and 50 migrations. The operator reported successful off-host download, isolated restore verification and backup timer setup. Keep the verified off-host copy until a newer restore has been tested.
+
+## EC2 operator report
+
+The operator reported successful staging migrations, Firebase credential loading, local API checks, HTTPS and renewal dry run, report worker startup and external unauthenticated API checks on balmitr.duckdns.org. The operator also reported signed APK installation, AWW sign-in and measurement sync, growth and risk checks, supervisor analytics and PDF reporting, caregiver invitation, access restrictions and revocation. The DuckDNS updater passed initial checks. The operator reported successful manual invocation of the AWS reminder service, notification routing, duplicate prevention and timer enablement.
+
+### Stop/start check on 28 December 2026
+
+- The web and report containers resumed with image tag `a60ffa70fafa`. MySQL was healthy with no host port published. The web port was bound to loopback on 8014. Verify SSH source restrictions separately in the EC2 security group.
+- DuckDNS matched the current EC2 address. Both normal and address-pinned HTTPS requests from the hotspot returned the expected unauthenticated 401 for `/api/v1/users/me/`.
+- The database retained one synthetic child, one measurement, one growth assessment and one risk assessment. There were zero caregiver access records, consistent with revocation. A linked caregiver session would require a fresh invitation.
+- The migration check reported no pending changes. All seven consistency counters were zero. The privacy dry run found no stale devices or expired codes and the export was suppressed. Django reported only W021 with HSTS preload disabled.
+- The operator reported passing the final app checks. Backup and reminder timers showed triggers after startup. Confirm service outcomes in the journal and record delivery separately when a reminder is eligible.
 
 ## Android release
 

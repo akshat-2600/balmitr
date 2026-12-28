@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily BalMitr staging reminders at 09:00 India time for AWW %i
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 UTC
+AccuracySec=30s
+Persistent=true
+Unit=balmitr-reminders@%i.service
+
+[Install]
+WantedBy=timers.target
