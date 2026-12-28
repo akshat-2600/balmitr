@@ -16,6 +16,10 @@ import java.io.IOException
 import java.util.UUID
 
 internal class ProfileOffline(cause: IOException) : IOException(cause)
+internal fun IOException.isConnectivityFailure(): Boolean =
+    this is java.net.UnknownHostException || this is java.net.SocketException ||
+        this is java.net.SocketTimeoutException
+
 data class CentreAccess(val id: String, val name: String)
 data class ChildScope internal constructor(val userId: String, val role: String,
                                            val centres: List<CentreAccess>, internal val session: SessionSnapshot)
@@ -23,21 +27,34 @@ data class ChildDraft(val name: String, val birthDate: String, val sex: String,
                       val guardian: String, val locality: String, val noticeVersion: String)
 class CentreAccessRevokedException : IOException("Centre access is no longer available.")
 
-/** Child data is only opened after a fresh server profile and centre check. */
+/** Workers always require fresh authorization. Only the unlocked dashboard can restore a scope. */
 class ChildRepository(private val api: ChildApi, private val session: SessionManager,
                       private val databases: AccountDatabaseFactory) {
+    internal fun offlineAwwScope(): ChildScope? {
+        val snapshot = session.snapshot() ?: return null
+        val scope = session.awwCache.restore(snapshot) ?: return null
+        if (session.snapshot() != snapshot || scope.centres.any { SyncJobs.revoked(scope, it) }) return null
+        return scope
+    }
+
     suspend fun authorize(): ChildScope {
         val snapshot = session.snapshot() ?: throw IOException("Sign in again.")
         val profileResponse = try {
             api.currentUser(snapshot)
         } catch (error: IOException) {
-            if (!session.isCurrent(snapshot)) throw error
+            if (!session.isCurrent(snapshot) || !error.isConnectivityFailure()) throw error
             throw ProfileOffline(error)
         }
-        if (!profileResponse.isSuccessful) throw IOException("Could not verify the account.")
+        if (!profileResponse.isSuccessful) {
+            if (session.isCurrent(snapshot)) session.awwCache.clear()
+            throw IOException("Could not verify the account.")
+        }
         val profile = JSONObject(profileResponse.body()?.string() ?: throw IOException("Missing account."))
         val userId = profile.getString("id")
         val role = profile.getString("role")
+        check(session.isCurrent(snapshot))
+        val worker = role == "aww" && !profile.optBoolean("is_superuser")
+        if (!worker) session.awwCache.clear()
         if (role == "caregiver" && !profile.optBoolean("is_superuser")) {
             check(session.isCurrent(snapshot))
             return ChildScope(userId, role, emptyList(), snapshot).also(SyncJobs::remember)
@@ -46,16 +63,34 @@ class ChildRepository(private val api: ChildApi, private val session: SessionMan
             if (session.isCurrent(snapshot)) SyncJobs.remember(ChildScope(userId, role, emptyList(), snapshot))
             throw IOException("This account has no child access.")
         }
-        val response = api.centres(snapshot)
-        if (!response.isSuccessful) throw IOException("Could not verify centre access.")
+        val response = try {
+            api.centres(snapshot)
+        } catch (error: IOException) {
+            if (worker && error.isConnectivityFailure() && session.isCurrent(snapshot) &&
+                offlineAwwScope()?.userId == userId)
+                throw ProfileOffline(error)
+            throw error
+        }
+        if (!response.isSuccessful) {
+            if (session.isCurrent(snapshot)) session.awwCache.clear()
+            throw IOException("Could not verify centre access.")
+        }
         val array = JSONArray(response.body()?.string() ?: throw IOException("Missing centres."))
         val centres = (0 until array.length()).map {
             val item = array.getJSONObject(it)
             CentreAccess(item.getString("id"), item.getString("name"))
         }
-        if (!session.isCurrent(snapshot)) throw IOException("Session changed.")
-        return ChildScope(userId, if (profile.optBoolean("is_superuser")) "admin" else role, centres, snapshot)
-            .also(SyncJobs::remember)
+        // The authenticator may have rotated the access token during these calls.
+        val current = session.snapshot()?.takeIf { it.generation == snapshot.generation }
+            ?: throw IOException("Session changed.")
+        val scope = ChildScope(userId, if (profile.optBoolean("is_superuser")) "admin" else role, centres, current)
+        if (worker) session.awwCache.replace(scope)
+        SyncJobs.remember(scope)
+        return scope
+    }
+
+    internal fun invalidateOfflineAccess(scope: ChildScope) {
+        if (scope.role == "aww" && session.isCurrent(scope.session)) session.awwCache.clear()
     }
 
     internal fun checkScope(scope: ChildScope, centre: CentreAccess, write: Boolean = false) {
@@ -67,11 +102,16 @@ class ChildRepository(private val api: ChildApi, private val session: SessionMan
     internal suspend fun verifyCentreAccess(scope: ChildScope, centre: CentreAccess) {
         checkScope(scope, centre)
         val response = api.centres(scope.session)
-        if (response.code() == 401 || response.code() == 403) throw CentreAccessRevokedException()
+        if (response.code() == 401 || response.code() == 403) {
+            if (session.isCurrent(scope.session)) session.awwCache.clear()
+            throw CentreAccessRevokedException()
+        }
         if (!response.isSuccessful) throw IOException("Could not refresh centre access.")
         val centres = JSONArray(response.body()?.string() ?: throw IOException("Missing centres."))
         checkScope(scope, centre)
-        if ((0 until centres.length()).none { centres.getJSONObject(it).getString("id") == centre.id })
+        val assigned = (0 until centres.length()).map { centres.getJSONObject(it).getString("id") }.toSet()
+        if (scope.centres.any { it.id !in assigned }) session.awwCache.clear()
+        if (centre.id !in assigned)
             throw CentreAccessRevokedException()
     }
 

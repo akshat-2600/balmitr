@@ -14,6 +14,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -134,13 +138,13 @@ fun DevicePinGate(onBack: () -> Unit) {
         Scaffold { padding ->
             Column(Modifier.fillMaxSize().padding(padding).padding(24.dp)) {
                 Text(stringResource(if (!configured) R.string.pin_set_title else if (changing || recovering) R.string.pin_change_title else R.string.pin_unlock_title),
-                    style = MaterialTheme.typography.headlineSmall)
+                    modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
                 Text(stringResource(R.string.pin_description))
                 if (changing) PinField(stringResource(R.string.pin_current), current) { current = it }
                 PinField(stringResource(if (changing || recovering) R.string.pin_new else R.string.pin_label), pin) { pin = it }
                 if (!configured || changing || recovering) PinField(stringResource(R.string.pin_confirm), confirm) { confirm = it }
                 Text(stringResource(R.string.pin_hint))
-                if (message.isNotEmpty()) Text(message)
+                if (message.isNotEmpty()) Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 Button(enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(26.dp), onClick = {
                     if (!DevicePinStore.validPin(pin) || ((!configured || changing || recovering) && pin != confirm)) {
                         message = context.getString(R.string.pin_invalid)

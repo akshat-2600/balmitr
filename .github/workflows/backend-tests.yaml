@@ -32,6 +32,10 @@ jobs:
       - run: python manage.py check --settings=config.settings.test
       - run: python manage.py test --settings=config.settings.test
       - run: pip install ../ml
+      - name: Core app regression with the ML package installed
+        run: python -m coverage run --source=accounts,centres,children,foods --omit='*/migrations/*' manage.py test --settings=config.settings.test
+      - name: Core statement coverage
+        run: python -m coverage report --show-missing --precision=2 --fail-under=70
       - run: python manage.py makemigrations --check --dry-run --settings=config.settings.test
       - run: python -m pytest -q tests/test_week13_integration.py tests/test_week12_reports.py tests/test_week10_sync_api.py tests/test_week9_reminders.py tests/test_week8_risk.py tests/test_week7_meals.py tests/test_week11_family.py
   mysql:

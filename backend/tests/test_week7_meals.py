@@ -62,7 +62,7 @@ class MealTests(TestCase):
         self.feedback = reverse("child-recommendation-feedback", args=[self.child.pk])
         options = self.client.get(self.url)
         self.assertEqual(options.status_code, 200)
-        self.assertEqual(options["Cache-Control"], "no-store")
+        self.assertEqual(options["Cache-Control"], "private, no-store")
         self.data = {"context": options.data["context"], "diet": "veg", "confirmed": True,
                      "exclude_allergens": ["test-tag"]}
 
@@ -125,7 +125,7 @@ class MealTests(TestCase):
                     response = self.client.post(url, data, format="json")
                     self.assertEqual(response.status_code, 400)
                     self.assertIn("non_field_errors", response.data)
-                    self.assertEqual(response["Cache-Control"], "no-store")
+                    self.assertEqual(response["Cache-Control"], "private, no-store")
 
     def test_input_and_access(self):
         for changes in ({"confirmed": False}, {"confirmed": "true"}, {"age": 7}, {"diet": "unknown"},

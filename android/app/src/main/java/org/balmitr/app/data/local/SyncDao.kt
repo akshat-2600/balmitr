@@ -32,6 +32,9 @@ interface SyncDao {
     @Query("SELECT * FROM sync_marks WHERE centre=:centre AND stream LIKE 'growth:%' ORDER BY `at` LIMIT 20")
     suspend fun growthQueue(centre: String): List<SyncMark>
 
+    @Query("SELECT EXISTS(SELECT 1 FROM sync_marks WHERE centre=:centre AND (stream='risk' OR stream LIKE 'growth:%'))")
+    suspend fun hasPendingAssessments(centre: String): Boolean
+
     @Query("SELECT COUNT(*) FROM children WHERE centreServerId=:centre AND deletedAt IS NULL")
     suspend fun childCount(centre: String): Int
 

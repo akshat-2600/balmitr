@@ -133,18 +133,22 @@ internal fun SyncPanel(progress: SyncProgress?, link: LinkState, busy: Boolean, 
                     SyncBadge(RecordStatus.FAILED, stringResource(R.string.sync_failed_count, failed))
                     val issues = progress?.issues?.values.orEmpty()
                     if ("conflict" in issues) Text(stringResource(R.string.sync_conflict))
-                    if ("denied" in issues) Text(stringResource(R.string.sync_denied))
+                    if ("denied" in issues && progress?.phase != "denied") Text(stringResource(R.string.sync_denied))
                     if ("invalid" in issues || issues.isEmpty()) Text(stringResource(R.string.sync_review))
                 }
                 if (progress?.phase == "retry") Text(stringResource(R.string.sync_retry))
                 if (progress?.phase == "denied") Text(stringResource(R.string.sync_denied))
-                if (!running && failed == 0 && pending == 0 && last != null && progress?.phase == "idle")
+                if (!running && progress?.assessmentsPending == true && progress.phase != "denied")
+                    Text(stringResource(R.string.sync_assessments_pending))
+                if (!running && failed == 0 && pending == 0 && last != null &&
+                    progress?.phase == "idle" && !progress.assessmentsPending)
                     SyncBadge(RecordStatus.SYNCED)
                 Text(if (last == null) stringResource(R.string.sync_never) else
                     stringResource(R.string.sync_last, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(last))),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            OutlinedButton(onClick = sync, enabled = !busy && !running && link != LinkState.OFFLINE,
+            OutlinedButton(onClick = sync,
+                enabled = !busy && !running && link != LinkState.OFFLINE && progress?.phase != "denied",
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.sync_now))
             }

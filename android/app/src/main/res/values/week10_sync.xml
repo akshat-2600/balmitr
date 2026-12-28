@@ -1,5 +1,6 @@
 <resources>
     <string name="sync_title">Centre sync</string>
+    <string name="sync_offline_unlock_required">Connect to the internet to verify access, then tap Retry. Your saved changes are still on this device.</string>
     <string name="sync_offline">Offline. Saved changes will sync when you reconnect.</string>
     <string name="sync_limited">Connection is limited. Sync may take longer.</string>
     <string name="sync_running">Syncing…</string>
@@ -9,6 +10,7 @@
     <string name="sync_now">Sync now</string>
     <string name="sync_never">No completed sync yet</string>
     <string name="sync_last">Last successful sync · %1$s</string>
+    <string name="sync_assessments_pending">Growth or risk updates are pending. Saved results may be out of date.</string>
     <string name="sync_retry">Sync interrupted. Saved changes are still on this device. Try again when connected.</string>
     <string name="sync_conflict">A record changed on another device. Your draft is saved. Compare it with the latest record before making another edit.</string>
     <string name="sync_review">Your draft is saved. Check the values with your supervisor before submitting a correction.</string>

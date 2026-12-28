@@ -38,7 +38,7 @@ class FoodCatalogueApiTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotEqual(response.data["version"], empty.data["version"])
         self.assertEqual(response.data["results"][0]["nutrients"][0]["amount_per_100g"], "1.200")
-        self.assertEqual(response["Cache-Control"], "no-store")
+        self.assertEqual(response["Cache-Control"], "private, no-store")
         self.assertEqual(response.data["version"], self.client.get(self.url).data["version"])
 
     def test_invalid_reviewed_data_is_unavailable(self):

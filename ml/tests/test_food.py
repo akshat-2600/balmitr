@@ -70,6 +70,13 @@ def test_diet_filter():
     assert "egg" in all_ids(run(diet="egg")) and "egg" in all_ids(run(diet="nonveg"))
 
 
+@pytest.mark.parametrize("rotation", [0, 1, 17])
+def test_normalized_exclusions_survive_rotation(rotation):
+    result = run(rotate=rotation, exclude_allergens=[" Milk ", "PEANUT"], exclude_food_ids=[" RICE "])
+    assert result["ok"] and "dal" in all_ids(result)
+    assert all_ids(result).isdisjoint({"curd", "ghee", "peanut", "rice"})
+
+
 def test_allergen_and_excluded_ids():
     r = run(exclude_allergens=["milk"], exclude_food_ids=["rice"])
     assert not {"curd", "ghee", "rice"} & all_ids(r)

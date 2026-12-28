@@ -54,6 +54,29 @@ class SupervisorTests(TestCase):
             child_date_of_birth=child.date_of_birth, child_sex="F", engine_version="fixture", reference_version="fixture",
             result={"ok": True, "indicators": {key: {"z": z} for key in ("haz", "waz", "whz")}})
 
+    def test_ambiguous_filters_rejected_before_aggregation(self):
+        for url in (self.url, reverse("analytics-export")):
+            for key, values in (
+                ("month", ["2024-12", "2025-01"]),
+                ("centre_id", [str(self.other.pk), str(self.centre.pk)]),
+            ):
+                with self.subTest(url=url, key=key):
+                    response = self.client.get(url, {**self.query, key: values})
+                    self.assertEqual(response.status_code, 400)
+                    self.assertEqual(response["Cache-Control"], "private, no-store")
+
+    @skipUnless(find_spec("balmitr_ml"), "Growth image required")
+    def test_month_boundary_and_zero_denominator(self):
+        # Three January visitors out of four. The fourth first visits in February.
+        child = self.children[3]
+        Measurement.objects.create(child=child, measured_by=self.user, measurement_date=date(2025, 2, 1),
+                                   weight_kg=9, length_height_cm=75, position="lying", oedema=False)
+        for month, measured, percentage in (("2025-01", 3, 75), ("2025-02", 1, 25)):
+            row = self.client.get(self.url, {**self.query, "month": month}).data["results"][0]
+            self.assertEqual(row["coverage"], dict(count=measured, total=4, percent=percentage))
+        # February has a visit but no computed growth assessment.
+        self.assertEqual(row["waz"], dict(count=0, severe=0, total=0, percent=None))
+
     def test_scoping_and_filter_validation(self):
         self.assertEqual(self.client.get(self.url, {"month": "2025-13"}).status_code, 400)
         self.assertEqual(self.client.get(self.url, {**self.query, "page": 0}).status_code, 400)

@@ -19,7 +19,8 @@ import java.util.concurrent.TimeUnit
 data class SyncProgress(
     val phase: String, val pending: Int, val failed: Int, val lastSync: Long?,
     val issues: Map<Pair<String, String>, String> = emptyMap(),
-    val revision: Long = 0L
+    val revision: Long = 0L,
+    val assessmentsPending: Boolean = false
 )
 
 object SyncJobs {
@@ -73,10 +74,11 @@ object SyncJobs {
         }
         val pending = registrations.size + visits.size + care.size - issues.size
         val last = dao.mark(id, "last")?.at
+        val assessmentsPending = dao.hasPendingAssessments(id)
         val key = scope.userId to id
         mutable.update { current ->
             val revision = (current[key]?.revision ?: 0L) + if (phase in setOf("idle", "attention", "retry")) 1L else 0L
-            current + (key to SyncProgress(phase, pending, failures.size, last, issues, revision))
+            current + (key to SyncProgress(phase, pending, failures.size, last, issues, revision, assessmentsPending))
         }
     }
 
@@ -158,6 +160,7 @@ internal class SyncEngine(private val api: ChildApi, private val children: Child
                     guard()
                     try {
                         refreshDerived(dao, scope, centre)
+                        if (!dao.hasPendingAssessments(centre.id)) dao.remove(centre.id, "derived_error")
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: CentreAccessRevokedException) {
@@ -171,7 +174,8 @@ internal class SyncEngine(private val api: ChildApi, private val children: Child
                 if (outbox.retry) throw IOException("Retry pending sync operations")
                 guard()
                 val failed = dao.failures(centre.id).size
-                if (only == null && failed == 0 && dao.pendingVisits(centre.id).isEmpty() &&
+                if (only == null && failed == 0 && !dao.hasPendingAssessments(centre.id) &&
+                    dao.pendingVisits(centre.id).isEmpty() &&
                     db.childDao().pendingByCentre(centre.id).isEmpty() && db.careDao().queue(centre.id).isEmpty()) {
                     dao.put(SyncMark(centre.id, "last", "ok"))
                     dao.remove(centre.id, "last_error")
@@ -188,7 +192,10 @@ internal class SyncEngine(private val api: ChildApi, private val children: Child
                 throw e
             } catch (e: Exception) {
                 val phase = when (e) {
-                    is CentreAccessRevokedException -> "denied"
+                    is CentreAccessRevokedException -> {
+                        children.invalidateOfflineAccess(scope)
+                        "denied"
+                    }
                     is CareConflict -> "attention"
                     else -> "retry"
                 }

@@ -21,6 +21,7 @@ import java.io.IOException
 class SessionManager private constructor(context: Context) {
     private val store = TokenStore(context)
     private val familyCache = org.balmitr.app.data.local.FamilyCache(context)
+    internal val awwCache = org.balmitr.app.data.local.AwwScopeCache(context)
     private val base = BuildConfig.BASE_URL.toHttpUrl()
     private val safeTransport = base.isHttps || (BuildConfig.DEBUG && base.scheme == "http" &&
         base.port == 8000 && base.host in setOf("127.0.0.1", "10.0.2.2"))
@@ -45,6 +46,7 @@ class SessionManager private constructor(context: Context) {
     fun accept(body: String): Boolean {
         if (!safeTransport) return false
         val tokens = parseTokens(body) ?: return false
+        awwCache.clear()
         familyCache.clear()
         return coordinator.saveNewSession(tokens)
     }
@@ -58,6 +60,7 @@ class SessionManager private constructor(context: Context) {
     fun signOut(): Boolean = try {
         revokeSession()
     } finally {
+        awwCache.clear()
         familyCache.clear()
     }
 

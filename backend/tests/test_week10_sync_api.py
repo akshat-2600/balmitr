@@ -89,7 +89,7 @@ class SyncTests(TestCase):
     def test_cursor_scope_tombstone_and_revocation(self):
         self.push(self.task(), self.task(), self.task())
         first = self.pull(limit=1)
-        self.assertEqual(first["Cache-Control"], "no-store")
+        self.assertEqual(first["Cache-Control"], "private, no-store")
         token = first.data["next_cursor"]
         self.assertIsNone(first.data["watermark"])
         self.assertEqual(self.pull("child", cursor=token).status_code, 400)
