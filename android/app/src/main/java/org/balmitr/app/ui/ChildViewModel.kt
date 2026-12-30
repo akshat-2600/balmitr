@@ -33,7 +33,7 @@ import org.balmitr.app.data.network.SessionManager
 data class ChildScreenState(val scope: ChildScope? = null, val centre: CentreAccess? = null,
                             val children: List<ChildEntity> = emptyList(), val message: String = "",
                             val busy: Boolean = false, val foodCacheStatus: String = "not_loaded",
-                            val catalogue: CachedFoods? = null)
+                            val catalogue: CachedFoods? = null, val rosterFailed: Boolean = false)
 
 class ChildViewModel(application: Application) : AndroidViewModel(application) {
     private val session = SessionManager.get(application)
@@ -68,6 +68,16 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
         mutable.value.scope == scope && session.isCurrent(scope.session) &&
             scope.centres.none { SyncJobs.revoked(scope, it) }
     }
+
+    internal suspend fun directoryGuardians(scope: ChildScope, centre: CentreAccess, child: String? = null) =
+        withContext(Dispatchers.IO) { repository.directoryGuardians(scope, centre, child) }.also {
+            check(mutable.value.scope == scope && mutable.value.centre == centre)
+        }
+
+    internal suspend fun dashboardVisits(scope: ChildScope, centre: CentreAccess, today: String) =
+        withContext(Dispatchers.IO) { repository.dashboardVisits(scope, centre, today) }.also {
+            check(mutable.value.scope == scope && mutable.value.centre == centre)
+        }
 
     internal suspend fun loadRisk(scope: ChildScope, centre: CentreAccess): RiskSnapshot {
         try {
@@ -116,6 +126,15 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
             throw error
         }
     }
+
+    internal suspend fun timelineMeasurements(scope: ChildScope, centre: CentreAccess, child: ChildEntity) =
+        withCare(scope, centre) {
+            fun eligible() = child in mutable.value.children && child.centreServerId == centre.id &&
+                child.consentStatus == "recorded" && child.deletedAt == null && !child.serverId.isNullOrBlank()
+            check(eligible())
+            org.balmitr.app.data.MeasurementRepository(this@ChildViewModel.api, repository, this@ChildViewModel.databases)
+                .cached(scope, centre, child.clientUuid).also { check(eligible()) }
+        }
 
     internal suspend fun refreshCareChildren(scope: ChildScope, centre: CentreAccess) {
         val rows = withCare(scope, centre) { repository.cached(scope, centre) }
@@ -206,7 +225,7 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
         current.copy(children = repository.cached(scope, centre), message = "")
     }
 
-    fun fetch() = run {
+    fun fetch() = runAction(roster = true) {
         val current = mutable.value
         val scope = current.scope ?: throw IllegalStateException("Sign in again.")
         val centre = current.centre ?: throw IllegalStateException("No centre selected.")
@@ -214,9 +233,11 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
         current.copy(children = repository.cached(scope, centre), message = label(R.string.sync_updated))
     }
 
-    private fun run(operation: suspend () -> ChildScreenState) {
+    private fun run(operation: suspend () -> ChildScreenState) = runAction(false, operation)
+
+    private fun runAction(roster: Boolean, operation: suspend () -> ChildScreenState) {
         if (mutable.value.busy) return
-        mutable.value = mutable.value.copy(busy = true, message = "")
+        mutable.value = mutable.value.copy(busy = true, message = "", rosterFailed = false)
         activeJob = viewModelScope.launch {
             try {
                 val next = withContext(Dispatchers.IO) { operation() }
@@ -236,7 +257,8 @@ class ChildViewModel(application: Application) : AndroidViewModel(application) {
                 val scope = mutable.value.scope
                 mutable.value = if (scope != null && !session.isCurrent(scope.session)) {
                     ChildScreenState(message = label(R.string.w11_expired))
-                } else mutable.value.copy(busy = false, message = label(R.string.w11_action_error))
+                } else mutable.value.copy(busy = false, rosterFailed = roster,
+                    message = if (roster) "" else label(R.string.w11_action_error))
             }
         }
     }

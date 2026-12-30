@@ -1,6 +1,16 @@
 package org.balmitr.app.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import org.balmitr.app.ui.theme.BalMitrColors as Ink
 import android.app.DatePickerDialog
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -47,6 +57,12 @@ private fun levelLabel(level: String?) = when (level) {
 internal fun RiskScreen(model: ChildViewModel, scope: ChildScope, centre: CentreAccess,
                         childId: String? = null, onBack: () -> Unit) {
     var selected by rememberSaveable(scope.userId, centre.id, childId) { mutableStateOf(childId) }
+    var referralChild by remember(scope, centre, childId) { mutableStateOf<String?>(null) }
+    val target = referralChild
+    if (target != null && scope.role == "aww") {
+        CareScreen(model, scope, centre, target, referrals = true) { referralChild = null }
+        return
+    }
     var level by rememberSaveable { mutableStateOf<String?>(null) }
     var before by rememberSaveable { mutableStateOf<String?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -80,8 +96,8 @@ internal fun RiskScreen(model: ChildViewModel, scope: ChildScope, centre: Centre
         if (selected != null) data?.rows.orEmpty().filter { it.childId == selected }
         else filterRisk(data?.rows.orEmpty(), level, before)
     }
-    LazyColumn(modifier = Modifier.fillMaxSize().safeDrawingPadding(),
-        contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(modifier = Modifier.fillMaxSize().safeDrawingPadding().studioEnter(selected to level),
+        contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             TextButton(onClick = back) { Text(stringResource(R.string.w8_back)) }
             Text(stringResource(if (selected == null) R.string.w8_attention else R.string.w8_detail),
@@ -89,7 +105,7 @@ internal fun RiskScreen(model: ChildViewModel, scope: ChildScope, centre: Centre
             Text(centre.name, style = MaterialTheme.typography.titleMedium)
             ConnectionNotice()
             Text(stringResource(R.string.w8_preview), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (data?.cached == true) {
+            if (data?.cached == true && data.rows.isNotEmpty()) {
                 Text(stringResource(R.string.w8_cached,
                     DateFormat.getDateTimeInstance().format(Date(data.rows.first().fetchedAt))),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -103,6 +119,32 @@ internal fun RiskScreen(model: ChildViewModel, scope: ChildScope, centre: Centre
             if (failed) Text(stringResource(R.string.w8_error), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
         if (data != null && selected == null) item {
+            val counts = remember(data, before) { filterRisk(data.rows, null, before).groupingBy { it.level }.eachCount() }
+            riskLevels.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { id ->
+                        val fill = when (id) {
+                            "high" -> 0xFFFCEAEA
+                            "watch" -> 0xFFFDF2DF
+                            "low" -> 0xFFE6F4EC
+                            else -> 0xFFEEF3F1
+                        }
+                        Surface(onClick = { level = if (level == id) null else id },
+                            modifier = Modifier.weight(1f), color = androidx.compose.ui.graphics.Color(fill),
+                            border = BorderStroke(1.dp, if (level == id) Ink.PrimaryTeal else Ink.Border),
+                            shape = MaterialTheme.shapes.large) {
+                            Column(Modifier.padding(14.dp)) {
+                                Text(stringResource(when (id) {
+                                    "high" -> R.string.studio_priority_attention
+                                    "watch" -> R.string.studio_monitor
+                                    else -> levelLabel(id)
+                                }), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                Text((counts[id] ?: 0).toString(), fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
+                            }
+                        }
+                    }
+                }
+            }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 (listOf<String?>(null) + riskLevels).forEach { option ->
                     FilterChip(selected = level == option, onClick = { level = option },
@@ -124,7 +166,9 @@ internal fun RiskScreen(model: ChildViewModel, scope: ChildScope, centre: Centre
             }
         }
         items(rows, key = { it.childId }) { row ->
-            RiskCard(row, selected != null) { selected = row.childId }
+            RiskCard(row, selected != null, referral = if (scope.role == "aww") {
+                { referralChild = row.childId }
+            } else null) { selected = row.childId }
         }
     }
 }
@@ -150,7 +194,7 @@ private fun factorLabel(code: String): Int? = when (code) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun RiskCard(row: RiskEntity, detail: Boolean, open: () -> Unit) {
+internal fun RiskCard(row: RiskEntity, detail: Boolean, referral: (() -> Unit)? = null, open: () -> Unit) {
     var explain by remember(row.childId, row.factorsJson, row.version) { mutableStateOf(false) }
     val context = LocalContext.current
     val factors = remember(row.factorsJson, context) {
@@ -164,20 +208,39 @@ internal fun RiskCard(row: RiskEntity, detail: Boolean, open: () -> Unit) {
         "steady" -> R.string.w8_steady
         else -> R.string.w8_no_trend
     }
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
-        containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = Color.White,
+        border = BorderStroke(1.dp, Ink.Border)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(row.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StudioInitials(row.name, row.level)
+                Column(Modifier.weight(1f)) {
+                    Text(row.name, Modifier.semantics { heading() }, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    row.measured?.let { Text(stringResource(R.string.w8_date, studioDate(it)), fontSize = 12.sp, color = Ink.TextSecondary) }
+                }
+            }
             Text(stringResource(R.string.w8_method, row.version), style = MaterialTheme.typography.labelLarge)
-            Text(stringResource(R.string.w8_level, stringResource(levelLabel(row.level))),
-                style = MaterialTheme.typography.titleMedium)
-            row.measured?.let { Text(stringResource(R.string.w8_date, it)) }
-            Text(stringResource(trend))
-            factors.take(2).forEach { Text(it) }
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), color = Ink.BackgroundIvory) {
+                Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.w8_level, stringResource(levelLabel(row.level))),
+                        Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+                        color = when (row.level) {
+                            "high" -> Ink.Critical
+                            "watch" -> Ink.Warning
+                            else -> Ink.TextPrimary
+                        })
+                    Text(stringResource(trend), Modifier.weight(1f), fontSize = 12.sp, color = Ink.TextSecondary)
+                }
+            }
+            factors.take(3).forEach { reason ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("•", color = Ink.PrimaryTeal)
+                    Text(reason, fontSize = 13.sp, lineHeight = 19.sp, color = Ink.TextSecondary)
+                }
+            }
             val action = stringResource(if (detail) R.string.w8_factors else R.string.w8_detail)
             val spoken = if (detail) action else stringResource(R.string.w8_open, row.name)
-            TextButton(onClick = { if (detail) explain = true else open() },
-                modifier = Modifier.semantics { contentDescription = spoken }) {
+            Button(onClick = { if (detail) explain = true else open() }, shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = spoken }) {
                 Text(action, if (detail) Modifier else Modifier.clearAndSetSemantics {})
             }
         }
@@ -185,15 +248,61 @@ internal fun RiskCard(row: RiskEntity, detail: Boolean, open: () -> Unit) {
     if (detail) OutlinedCard(Modifier.fillMaxWidth().padding(top = 12.dp)) {
         Text(stringResource(R.string.w8_ml), Modifier.padding(16.dp))
     }
-    if (explain) ModalBottomSheet(onDismissRequest = { explain = false }) {
+    if (explain) ModalBottomSheet(onDismissRequest = { explain = false }, containerColor = Color.White,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)) {
         val title = stringResource(R.string.w8_sheet)
-        Column(Modifier.semantics { paneTitle = title }.verticalScroll(rememberScrollState()).padding(20.dp),
+        Column(Modifier.studioEnter(row.childId, sheet = true).semantics { paneTitle = title }.verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.w8_method, row.version))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(row.name, Modifier.semantics { heading() }, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(listOfNotNull(row.childId.take(8), row.measured?.let {
+                        stringResource(R.string.w8_date, studioDate(it))
+                    }).joinToString(" · "), fontSize = 12.sp, color = Ink.TextSecondary)
+                }
+                FilledTonalIconButton(onClick = { explain = false }, shape = RoundedCornerShape(12.dp),
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Ink.BackgroundIvory)) {
+                    Icon(Icons.Filled.Close, stringResource(R.string.studio_close_details))
+                }
+            }
+            HorizontalDivider(color = Ink.Border)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(when (row.level) {
+                    "high" -> R.string.studio_priority_attention
+                    "watch" -> R.string.studio_monitor
+                    else -> levelLabel(row.level)
+                }), Modifier.weight(1f), fontWeight = FontWeight.Bold, color = when (row.level) {
+                    "high" -> Ink.Critical
+                    "watch" -> Ink.Warning
+                    else -> Ink.PrimaryDark
+                })
+                Text(stringResource(trend), Modifier.weight(1f), textAlign = TextAlign.End, fontSize = 13.sp)
+            }
+            HorizontalDivider(color = Ink.Border)
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = Color(0xFFF4F7F6),
+                border = BorderStroke(1.dp, Ink.Border)) {
+                Text(stringResource(R.string.w8_method, row.version), Modifier.padding(14.dp), fontSize = 13.sp)
+            }
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = Ink.SoftSaffron,
+                border = BorderStroke(1.dp, Color(0xFFF0D5A3)), contentColor = Color(0xFF804700)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.studio_risk_disclaimer), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(stringResource(R.string.w8_preview), fontSize = 13.sp, lineHeight = 20.sp)
+                }
+            }
+            Text(title, Modifier.semantics { heading() }, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             if (factors.isEmpty()) Text(stringResource(R.string.w8_none))
-            factors.forEach { Text(it) }
-            Text(stringResource(R.string.w8_preview))
+            factors.forEach { factor ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("•", color = Ink.PrimaryTeal)
+                    Text(factor, fontSize = 13.sp, lineHeight = 19.sp, color = Ink.TextSecondary)
+                }
+            }
+            if (referral != null) Button(onClick = { explain = false; referral() },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp)) {
+                Text(stringResource(R.string.studio_open_referrals))
+            }
             TextButton(onClick = { explain = false }) { Text(stringResource(R.string.w8_back)) }
         }
     }

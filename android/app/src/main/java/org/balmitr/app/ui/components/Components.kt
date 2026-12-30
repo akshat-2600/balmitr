@@ -10,14 +10,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -35,7 +31,7 @@ import org.balmitr.app.ui.theme.BalMitrTheme
 
 @Composable
 fun BalMitrTextField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, visualTransformation: VisualTransformation = VisualTransformation.None, keyboardOptions: KeyboardOptions = KeyboardOptions.Default, trailingIcon: @Composable (() -> Unit)? = null) {
-    OutlinedTextField(value = value, onValueChange = onValueChange, label = { Text(label) }, modifier = modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(12.dp), singleLine = true, visualTransformation = visualTransformation, keyboardOptions = keyboardOptions, trailingIcon = trailingIcon)
+    OutlinedTextField(value = value, onValueChange = onValueChange, label = { Text(label) }, modifier = modifier.fillMaxWidth().heightIn(min = 50.dp), shape = RoundedCornerShape(16.dp), singleLine = true, visualTransformation = visualTransformation, keyboardOptions = keyboardOptions, trailingIcon = trailingIcon)
 }
 
 @Composable
@@ -44,7 +40,7 @@ fun BalMitrLabeledField(value: String, onValueChange: (String) -> Unit, label: S
         Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(6.dp))
         OutlinedTextField(value, onValueChange, placeholder = { Text(placeholder) }, singleLine = true,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp), shape = RoundedCornerShape(16.dp),
             colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                 focusedContainerColor = MaterialTheme.colorScheme.surface))
     }
@@ -52,20 +48,23 @@ fun BalMitrLabeledField(value: String, onValueChange: (String) -> Unit, label: S
 
 @Composable
 fun BalMitrButton(label: String, onClick: () -> Unit, enabled: Boolean = true, modifier: Modifier = Modifier) {
-    Button(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(26.dp)) { Text(label) }
+    Button(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp)) { Text(label) }
 }
 
 @Composable
 fun BalMitrCard(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Card(modifier = modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) { Text(title); content() } }
+    org.balmitr.app.ui.StudioCard(modifier) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        content()
+    }
 }
 
-@Composable fun LoadingState() { Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(24.dp)); Spacer(Modifier.width(12.dp)); Text(stringResource(R.string.loading)) } }
-@Composable fun EmptyState(message: String) { Text(message) }
+@Composable fun LoadingState() { org.balmitr.app.ui.StudioLoading() }
+@Composable fun EmptyState(message: String) { org.balmitr.app.ui.StudioEmpty(message) }
 @Composable fun ErrorState(message: String, onRetry: () -> Unit) { Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { Text(message, color = MaterialTheme.colorScheme.error); BalMitrButton(stringResource(R.string.retry), onRetry) } }
 
 @Composable fun BalMitrOutlinedButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(26.dp)) { Text(label) }
+    OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp)) { Text(label) }
 }
 
 @Composable fun BalMitrMetricCard(title: String, value: String, subtitle: String, showAction: Boolean = true, onClick: () -> Unit) {
@@ -83,7 +82,7 @@ fun BalMitrCard(title: String, modifier: Modifier = Modifier, content: @Composab
 
 @Composable fun BalMitrChildListItem(name: String, subtitle: String, badge: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(40.dp)) {
+        Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(40.dp)) {
             Box(contentAlignment = Alignment.Center) { Text(name.trim().split(Regex("\\s+")).take(2).mapNotNull { it.firstOrNull()?.uppercase() }.joinToString("").ifEmpty { "?" }, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold) }
         }
         Spacer(Modifier.width(12.dp))
@@ -96,15 +95,15 @@ fun BalMitrCard(title: String, modifier: Modifier = Modifier, content: @Composab
 }
 
 @Composable fun BalMitrQuickAction(label: String, symbol: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Card(modifier = modifier.heightIn(min = 94.dp).clickable(enabled = enabled, onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(32.dp)) {
-                Box(contentAlignment = Alignment.Center) { Text(symbol, color = MaterialTheme.colorScheme.primary) }
-            }
-            Spacer(Modifier.height(10.dp))
-            Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+    val primary = symbol == "+"
+    Surface(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 60.dp),
+        color = if (primary) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(20.dp),
+        border = if (primary) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(symbol, color = MaterialTheme.colorScheme.primary)
+            Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -115,14 +114,14 @@ fun BalMitrCard(title: String, modifier: Modifier = Modifier, content: @Composab
 
 @Composable fun BalMitrSearchBar(value: String, onValueChange: (String) -> Unit, label: String) {
     OutlinedTextField(value, onValueChange, placeholder = { Text(label) }, singleLine = true,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp), shape = RoundedCornerShape(16.dp),
         colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surface,
             focusedContainerColor = MaterialTheme.colorScheme.surface))
 }
 
 @Composable fun BalMitrDateField(value: String, label: String, chooseLabel: String, onChoose: () -> Unit) {
     Column {
-        OutlinedTextField(value, {}, label = { Text(label) }, readOnly = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp))
+        OutlinedTextField(value, {}, label = { Text(label) }, readOnly = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp))
         TextButton(onClick = onChoose, modifier = Modifier.heightIn(min = 48.dp)) { Text(chooseLabel) }
     }
 }
@@ -144,13 +143,7 @@ fun BalMitrCard(title: String, modifier: Modifier = Modifier, content: @Composab
 }
 
 @Composable fun BalMitrBottomNavigation(selected: String, onSelect: (String) -> Unit) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surface, modifier = Modifier.heightIn(min = 80.dp)) {
-        listOf("home" to R.string.design_home, "children" to R.string.design_children, "profile" to R.string.design_profile).forEach { (key, label) ->
-            NavigationBarItem(selected = selected == key, onClick = { onSelect(key) },
-                icon = { Icon(when (key) { "home" -> Icons.Filled.Home; "children" -> Icons.Filled.List; else -> Icons.Filled.Person }, contentDescription = null) },
-                label = { Text(stringResource(label)) })
-        }
-    }
+    org.balmitr.app.ui.StudioNavigation("aww", selected, onSelect)
 }
 
 @Composable fun BalMitrEmptyState(message: String) { EmptyState(message) }

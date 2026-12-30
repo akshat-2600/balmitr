@@ -11,8 +11,20 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
+data class DirectoryGuardian(val childId: String, val guardianName: String)
+
 @Dao
 interface ChildDao {
+    @Query("""
+        SELECT c.clientUuid AS childId, g.name AS guardianName
+        FROM children c JOIN guardian_children gc ON gc.childClientUuid = c.clientUuid
+        JOIN guardians g ON g.clientUuid = gc.guardianClientUuid
+        WHERE c.centreServerId = :centre AND c.deletedAt IS NULL AND c.consentStatus = 'recorded'
+        AND (:child IS NULL OR c.clientUuid = :child)
+        ORDER BY c.clientUuid, g.name
+    """)
+    suspend fun directoryGuardians(centre: String, child: String? = null): List<DirectoryGuardian>
+
     @Query("SELECT * FROM children WHERE clientUuid = :id LIMIT 1")
     suspend fun findByClientUuid(id: String): ChildEntity?
     @Query("SELECT * FROM children WHERE centreServerId = :centreId AND deletedAt IS NULL ORDER BY name")
@@ -75,6 +87,18 @@ interface ChildDao {
 
 @Dao
 interface MeasurementDao {
+    // One visit per consented child. The UUID makes same-date ties deterministic.
+    @Query("""
+        SELECT m.* FROM children c JOIN measurements m ON m.clientUuid = (
+            SELECT v.clientUuid FROM measurements v WHERE v.childClientUuid = c.clientUuid
+            AND v.measurementDate <= :today
+            ORDER BY v.measurementDate DESC, v.clientUuid LIMIT 1
+        )
+        WHERE c.centreServerId = :centre AND c.deletedAt IS NULL AND c.consentStatus = 'recorded'
+        ORDER BY m.measurementDate DESC, m.clientUuid
+    """)
+    suspend fun dashboardVisits(centre: String, today: String): List<MeasurementEntity>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(item: MeasurementEntity)
 

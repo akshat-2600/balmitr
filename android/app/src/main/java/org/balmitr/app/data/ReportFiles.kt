@@ -33,10 +33,16 @@ internal fun previewPage(context: Context, bytes: ByteArray, page: Int): Preview
     }
 }
 
-internal fun reportShare(context: Context, bytes: ByteArray): Intent {
+internal fun reportShare(context: Context, bytes: ByteArray): Intent =
+    shareReportFile(context, bytes, false)
+
+internal fun csvShare(context: Context, bytes: ByteArray): Intent =
+    shareReportFile(context, bytes, true)
+
+private fun shareReportFile(context: Context, bytes: ByteArray, csv: Boolean): Intent {
     val dir = File(context.cacheDir, "shared-reports")
     check(dir.isDirectory || dir.mkdirs())
-    val file = File.createTempFile("report-", ".pdf", dir)
+    val file = File.createTempFile("report-", if (csv) ".csv" else ".pdf", dir)
     try {
         file.writeBytes(bytes)
         val uri = FileProvider.getUriForFile(context, context.packageName + ".reports", file)
@@ -44,9 +50,9 @@ internal fun reportShare(context: Context, bytes: ByteArray): Intent {
             .setInputData(workDataOf("file" to file.name)).build()
         WorkManager.getInstance(context).enqueue(cleanup)
         return Intent(Intent.ACTION_SEND).apply {
-            type = "application/pdf"
+            type = if (csv) "text/csv" else "application/pdf"
             putExtra(Intent.EXTRA_STREAM, uri)
-            clipData = ClipData.newRawUri("PDF", uri)
+            clipData = ClipData.newRawUri(if (csv) "CSV" else "PDF", uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
     } catch (failure: Exception) {
@@ -58,7 +64,7 @@ internal fun reportShare(context: Context, bytes: ByteArray): Intent {
 class ReportCleanup(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
         val name = inputData.getString("file") ?: return Result.failure()
-        if (!name.matches(Regex("report-[0-9-]+[.]pdf"))) return Result.failure()
+        if (!name.matches(Regex("report-[0-9-]+[.](pdf|csv)"))) return Result.failure()
         val file = File(applicationContext.cacheDir, "shared-reports/$name")
         return if (!file.exists() || file.delete()) Result.success() else Result.retry()
     }

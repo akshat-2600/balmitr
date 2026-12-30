@@ -42,4 +42,10 @@ class DietPanelTest {
         compose.onNodeWithText(context.getString(R.string.food_view)).performClick()
         compose.runOnIdle { assertEquals(1, requests) }
     }
+
+    @Test fun pickerExcludesOtherCentresPendingAndWithdrawnChildren() {
+        val rows = listOf(child, child.copy(centreServerId = "other"),
+            child.copy(serverId = null), child.copy(consentStatus = "withdrawn"))
+        assertEquals(listOf(child), rows.filter { canRequestMeal(it, "centre") })
+    }
 }

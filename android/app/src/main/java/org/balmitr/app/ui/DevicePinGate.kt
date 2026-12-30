@@ -1,5 +1,12 @@
 package org.balmitr.app.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
@@ -135,17 +142,37 @@ fun DevicePinGate(onBack: () -> Unit) {
             }
         }
     } else {
-        Scaffold { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).padding(24.dp)) {
+        Scaffold(containerColor = Color(0xFF065C57), contentColor = Color.White) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Brand(light = true)
+                    if (configured && !changing && !recovering) Text(stringResource(R.string.studio_locked),
+                        fontSize = 11.5.sp, color = Color.White.copy(alpha = .75f))
+                }
+                Surface(Modifier.size(64.dp), color = Color.White.copy(alpha = .12f),
+                    shape = RoundedCornerShape(24.dp), border = BorderStroke(1.dp, Color.White.copy(alpha = .2f))) {
+                    androidx.compose.foundation.Canvas(Modifier.padding(18.dp)) {
+                        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx())
+                        drawArc(Color(0xFFFDE3B0), 180f, 180f, false,
+                            topLeft = androidx.compose.ui.geometry.Offset(size.width * .26f, size.height * .10f),
+                            size = androidx.compose.ui.geometry.Size(size.width * .48f, size.height * .65f), style = stroke)
+                        drawRoundRect(Color(0xFFFDE3B0), androidx.compose.ui.geometry.Offset(size.width * .12f, size.height * .44f),
+                            androidx.compose.ui.geometry.Size(size.width * .76f, size.height * .5f),
+                            androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()), style = stroke)
+                    }
+                }
                 Text(stringResource(if (!configured) R.string.pin_set_title else if (changing || recovering) R.string.pin_change_title else R.string.pin_unlock_title),
-                    modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-                Text(stringResource(R.string.pin_description))
+                    modifier = Modifier.semantics { heading() }, textAlign = TextAlign.Center, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.pin_description), textAlign = TextAlign.Center, fontSize = 13.sp, color = Color.White.copy(alpha = .85f))
                 if (changing) PinField(stringResource(R.string.pin_current), current) { current = it }
-                PinField(stringResource(if (changing || recovering) R.string.pin_new else R.string.pin_label), pin) { pin = it }
+                PinField(stringResource(if (changing || recovering) R.string.pin_new else R.string.pin_label), pin,
+                    compact = configured && !changing && !recovering) { pin = it }
                 if (!configured || changing || recovering) PinField(stringResource(R.string.pin_confirm), confirm) { confirm = it }
                 Text(stringResource(R.string.pin_hint))
                 if (message.isNotEmpty()) Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                Button(enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(26.dp), onClick = {
+                Button(enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(Color.White, Color(0xFF065C57)), onClick = {
                     if (!DevicePinStore.validPin(pin) || ((!configured || changing || recovering) && pin != confirm)) {
                         message = context.getString(R.string.pin_invalid)
                     } else {
@@ -187,7 +214,7 @@ fun DevicePinGate(onBack: () -> Unit) {
                     }
                 }) { Text(stringResource(if (!configured) R.string.pin_set else if (changing || recovering) R.string.pin_save else R.string.pin_unlock)) }
                 if (configured && !unlocked && !recovering) {
-                    TextButton(enabled = !busy, onClick = {
+                    TextButton(colors = ButtonDefaults.textButtonColors(contentColor = Color.White), enabled = !busy, onClick = {
                         @Suppress("DEPRECATION")
                         val intent = if (keyguard.isDeviceSecure) keyguard.createConfirmDeviceCredentialIntent(
                             context.getString(R.string.pin_recover_title), context.getString(R.string.pin_recover_desc)) else null
@@ -202,7 +229,7 @@ fun DevicePinGate(onBack: () -> Unit) {
                         }
                     }) { Text(stringResource(R.string.pin_forgot)) }
                 }
-                TextButton(enabled = !busy, onClick = {
+                TextButton(colors = ButtonDefaults.textButtonColors(contentColor = Color.White), enabled = !busy, onClick = {
                     current = ""; pin = ""; confirm = ""; message = ""
                     if (changing || recovering) { changing = false; recovering = false } else onBack()
                 }) { Text(stringResource(if (changing || recovering) R.string.cancel else R.string.design_back)) }
@@ -212,9 +239,15 @@ fun DevicePinGate(onBack: () -> Unit) {
 }
 
 @Composable
-private fun PinField(label: String, value: String, onValueChange: (String) -> Unit) {
+private fun PinField(label: String, value: String, compact: Boolean = false, onValueChange: (String) -> Unit) {
     OutlinedTextField(value, { if (it.length <= 8 && it.all(Char::isDigit)) onValueChange(it) },
         label = { Text(label) }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-        shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp))
+        textStyle = MaterialTheme.typography.titleLarge.copy(letterSpacing = 8.sp, textAlign = TextAlign.Center),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = Color.White, unfocusedTextColor = Color.White, cursorColor = Color.White,
+            focusedBorderColor = Color.White, unfocusedBorderColor = Color.White.copy(alpha = .25f),
+            focusedContainerColor = Color.White.copy(alpha = .12f), unfocusedContainerColor = Color.White.copy(alpha = .12f),
+            focusedLabelColor = Color.White, unfocusedLabelColor = Color.White),
+        shape = RoundedCornerShape(16.dp), modifier = Modifier.widthIn(max = if (compact) 240.dp else 400.dp).fillMaxWidth().heightIn(min = 52.dp))
 }

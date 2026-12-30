@@ -19,6 +19,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.util.Locale
 import org.balmitr.app.R
 import org.balmitr.app.data.SyncProgress
+import org.balmitr.app.data.SyncQueueEntry
 import org.balmitr.app.ui.theme.BalMitrTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -127,5 +128,71 @@ class SyncPanelTest {
         compose.onNodeWithText(context.getString(R.string.design_status_synced)).assertExists()
         compose.onNodeWithText(context.getString(R.string.sync_never)).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.sync_now)).assertIsEnabled()
+    }
+
+    @Test fun offlineBannerOpensSyncWithAllOutstandingChanges() {
+        var opened = 0
+        compose.setContent {
+            BalMitrTheme {
+                OfflineSyncBanner(LinkState.OFFLINE, SyncProgress("attention", 2, 1, null)) { opened++ }
+            }
+        }
+        compose.onNodeWithText(context.getString(R.string.studio_sync_wait, 3)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.studio_sync_view)).performClick()
+        compose.runOnIdle { assertEquals(1, opened) }
+    }
+
+    @Test fun dashboardRequiresAnIdleConfirmedCycle() {
+        val idle = SyncProgress("idle", 0, 0, 1L)
+        assertEquals(SyncDisplay.CHECKING, syncDisplay(null, LinkState.CONNECTED))
+        assertEquals(SyncDisplay.READY, syncDisplay(idle.copy(lastSync = null), LinkState.CONNECTED))
+        assertEquals(SyncDisplay.CONFIRMED, syncDisplay(idle, LinkState.CONNECTED))
+        assertEquals(SyncDisplay.OFFLINE, syncDisplay(idle, LinkState.OFFLINE))
+        assertEquals(SyncDisplay.REFRESH, syncDisplay(idle.copy(assessmentsPending = true), LinkState.CONNECTED))
+        assertEquals(SyncDisplay.PENDING, syncDisplay(idle.copy(pending = 2), LinkState.OFFLINE))
+        assertEquals(SyncDisplay.RETRY, syncDisplay(idle.copy(phase = "retry"), LinkState.CONNECTED))
+        assertEquals(SyncDisplay.FAILED, syncDisplay(idle.copy(failed = 1), LinkState.CONNECTED))
+        val conflict = idle.copy(failed = 1, issues = mapOf(("child" to "test") to "conflict"))
+        assertEquals(SyncDisplay.CONFLICT, syncDisplay(conflict, LinkState.CONNECTED))
+        assertEquals(SyncDisplay.DENIED, syncDisplay(conflict.copy(phase = "denied"), LinkState.CONNECTED))
+        assertEquals(SyncDisplay.RUNNING, syncDisplay(idle.copy(phase = "running"), LinkState.CONNECTED))
+    }
+
+    @Test fun queueConflictCannotReplaceEitherCopyWithoutVersions() {
+        compose.setContent {
+            BalMitrTheme {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    SyncEntryCard(SyncQueueEntry("measurement", "local", "conflict"), "Synthetic")
+                }
+            }
+        }
+        compose.onNodeWithText(context.getString(R.string.studio_keep)).performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText(context.getString(R.string.studio_server)).performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText(context.getString(R.string.studio_sync_locked)).assertExists()
+    }
+
+    @Test fun dashboardRetryIsBlockedWhenOfflineBusyRunningOrDenied() {
+        val retry = SyncProgress("retry", 1, 0, null)
+        assertEquals(true, canStartSync(retry, LinkState.LIMITED, false))
+        assertEquals(false, canStartSync(retry, LinkState.OFFLINE, false))
+        assertEquals(false, canStartSync(retry, LinkState.CONNECTED, true))
+        for (phase in listOf("running", "denied")) {
+            assertEquals(false, canStartSync(retry.copy(phase = phase), LinkState.CONNECTED, false))
+        }
+    }
+
+    @Test fun dashboardRetryUsesTheExistingSyncAction() {
+        val centre = org.balmitr.app.data.CentreAccess("centre", "Synthetic")
+        val state = ChildScreenState(centre = centre)
+        var calls = 0
+        compose.setContent {
+            BalMitrTheme {
+                SyncDashboard(SyncProgress("retry", 1, 0, null), LinkState.CONNECTED, state, {}) { calls++ }
+            }
+        }
+        val retry = context.getString(R.string.retry)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(retry))
+        compose.onNodeWithText(retry).performClick()
+        compose.runOnIdle { assertEquals(1, calls) }
     }
 }
