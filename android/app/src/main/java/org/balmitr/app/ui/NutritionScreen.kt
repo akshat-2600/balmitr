@@ -2,7 +2,8 @@ package org.balmitr.app.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -10,8 +11,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -33,7 +32,7 @@ import org.balmitr.app.data.CentreAccess
 import org.balmitr.app.data.local.ChildEntity
 import org.balmitr.app.data.local.FoodItemEntity
 import org.balmitr.app.data.local.FoodNutrientEntity
-import org.balmitr.app.ui.components.BalMitrLabeledField
+import org.balmitr.app.ui.theme.BalMitrColors as Ink
 import org.balmitr.app.ui.components.ErrorState
 import org.balmitr.app.ui.components.LoadingState
 import org.balmitr.app.ui.theme.BalMitrTheme
@@ -54,18 +53,12 @@ internal fun matchingFoods(rows: List<FoodItemEntity>, query: String, group: Str
 }
 
 @Composable
-private fun NutritionPage(title: String, back: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+private fun NutritionPage(title: String, back: () -> Unit, subtitle: String = "", content: @Composable ColumnScope.() -> Unit) {
     BackHandler(onBack = back)
-    Scaffold { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).imePadding().padding(horizontal = 16.dp),
+    Scaffold(containerColor = Color(0xFFFAF8F5), contentColor = Ink.TextPrimary) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).imePadding().studioEnter(title).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = back) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.design_back))
-                }
-                Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold)
-            }
+            StudioTitle(title, subtitle, back)
             content()
         }
     }
@@ -73,18 +66,16 @@ private fun NutritionPage(title: String, back: () -> Unit, content: @Composable 
 
 @Composable
 private fun NutritionCard(tinted: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-        color = if (tinted) colors.primaryContainer else colors.surface,
-        contentColor = colors.onSurface,
-        border = if (tinted) null else BorderStroke(1.dp, colors.outlineVariant)) {
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+        color = if (tinted) Ink.SoftTeal else Color.White, contentColor = Ink.TextPrimary,
+        border = BorderStroke(1.dp, if (tinted) Color(0xFFC4E5DD) else Ink.Border)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }
 
 @Composable
 private fun MethodLabel(text: String) {
-    Surface(shape = CircleShape, color = Color(0xFFE4EFF8), contentColor = Color(0xFF205F89)) {
+    Surface(shape = CircleShape, color = Color(0xFFE4F3EF), contentColor = Color(0xFF065C57)) {
         Text(text, Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
     }
@@ -114,14 +105,20 @@ internal fun MealScreen(model: ChildViewModel, child: ChildEntity, centre: Centr
     var details by rememberSaveable { mutableStateOf(false) }
     var explain by rememberSaveable { mutableStateOf(false) }
     var status by remember(child, centre, attempt) { mutableStateOf<MealReply>(MealReply.Loading) }
-    val actions = rememberCoroutineScope()
-    LaunchedEffect(child, centre, attempt) {
-        status = model.guidance(child, MealRequest.Options)
+    var request by remember(child, centre, attempt) { mutableStateOf<MealRequest>(MealRequest.Options) }
+    LaunchedEffect(child, centre, attempt, request) {
+        status = model.guidance(child, request)
     }
     val showDetails = details && status == MealReply.Unavailable
-    NutritionPage(stringResource(if (showDetails) R.string.food_meal_detail else R.string.food_meals),
+    val scroll = rememberScrollState()
+    LaunchedEffect(status, showDetails) { scroll.scrollTo(0) }
+    NutritionPage(stringResource(when {
+        showDetails -> R.string.food_meal_detail
+        status is MealReply.Result -> R.string.studio_guide
+        else -> R.string.food_meals
+    }),
         { if (showDetails) details = false else back() }) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+        Column(Modifier.verticalScroll(scroll).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(child.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(centre.name, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -133,9 +130,9 @@ internal fun MealScreen(model: ChildViewModel, child: ChildEntity, centre: Centr
                 MealReply.Changed -> ErrorState(stringResource(R.string.meal_changed)) { attempt++ }
                 is MealReply.Options -> if (account.scope?.role !in setOf("aww", "admin")) {
                     Text(stringResource(R.string.meal_read_only))
-                } else MealPreferences(reply) { request ->
+                } else MealPreferences(reply) { generation ->
                     status = MealReply.Loading
-                    actions.launch { status = model.guidance(child, request) }
+                    request = generation
                 }
                 is MealReply.Result -> MealResults(reply, { attempt++ }) { rating ->
                     model.guidance(child, MealRequest.Rate(reply.receipt, rating))
@@ -158,7 +155,7 @@ internal fun MealScreen(model: ChildViewModel, child: ChildEntity, centre: Centr
             }
         }
     }
-    if (explain && showDetails) ModalBottomSheet(onDismissRequest = { explain = false }) {
+    if (explain && showDetails) ModalBottomSheet(onDismissRequest = { explain = false }, shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(stringResource(R.string.food_why), style = MaterialTheme.typography.titleLarge)
@@ -191,13 +188,15 @@ internal fun MealPreferences(options: MealReply.Options, submit: (MealRequest.Ge
         FilterChip(selected = confirmed, onClick = { confirmed = !confirmed },
             label = { Text(if (exclusions.isEmpty()) stringResource(R.string.meal_none)
                 else stringResource(R.string.meal_confirm, exclusions.joinToString())) })
-        Button(enabled = confirmed && diet.isNotEmpty(), onClick = {
+        Button(enabled = confirmed && diet.isNotEmpty(), modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp), onClick = {
             submit(MealRequest.Generate(options.context, diet, exclusions))
         }) { Text(stringResource(R.string.food_view)) }
     }
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 internal fun MealResults(result: MealReply.Result, reload: () -> Unit, rate: suspend (Boolean) -> MealReply) {
     val actions = rememberCoroutineScope()
     var feedback by remember(result) { mutableStateOf<MealReply?>(null) }
@@ -206,6 +205,8 @@ internal fun MealResults(result: MealReply.Result, reload: () -> Unit, rate: sus
         MealReply.Changed, MealReply.Unavailable -> { ErrorState(stringResource(R.string.meal_changed), reload); return }
         else -> Unit
     }
+    if (result.recipes.isNotEmpty()) RecipeDiscovery(result)
+    else Text(stringResource(R.string.food_no_recipe))
     MethodLabel(stringResource(R.string.food_method))
     Text(stringResource(R.string.meal_date, result.options.measured))
     Text(stringResource(R.string.meal_source, result.options.source, result.options.version))
@@ -217,20 +218,13 @@ internal fun MealResults(result: MealReply.Result, reload: () -> Unit, rate: sus
             Text(groupTitle(slot), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             picks.forEach { pick ->
                 Text(if (hindi) pick.nameHi.ifBlank { pick.name } else pick.name, fontWeight = FontWeight.Bold)
-                val portion = if (hindi) pick.portionHi else pick.portion
+                val portion = if (hindi) pick.portionHi.ifBlank { pick.portion } else pick.portion
                 if (portion.isNotBlank()) Text(portion)
-                if (pick.note.isNotBlank()) Text(pick.note)
+                if (pick.note.isNotBlank()) Text(stringResource(R.string.studio_food_note) + " · " + pick.note,
+                    Modifier.fillMaxWidth().background(Color(0xFFFDF2DE), RoundedCornerShape(12.dp)).padding(12.dp),
+                    color = Color(0xFF814900))
                 if (pick.reasons.isNotEmpty()) Text(pick.reasons.joinToString(" · "))
             }
-        }
-    }
-    if (result.recipes.isEmpty()) Text(stringResource(R.string.food_no_recipe))
-    result.recipes.forEach { recipe ->
-        NutritionCard(tinted = true) {
-            Text(if (hindi) recipe.nameHi.ifBlank { recipe.name } else recipe.name, style = MaterialTheme.typography.titleLarge)
-            val ingredients = if (hindi) recipe.ingredientsHi.ifEmpty { recipe.ingredients } else recipe.ingredients
-            ingredients.forEach { Text(it) }
-            Text(if (hindi) recipe.stepsHi.ifBlank { recipe.steps } else recipe.steps)
         }
     }
     when (feedback) {
@@ -268,7 +262,27 @@ private fun groupTitle(group: String): String = when (group) {
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 internal fun FoodCatalogueScreen(model: ChildViewModel, state: ChildScreenState, back: () -> Unit) {
+    val centre = state.centre
+    val worker = state.scope?.role in setOf("aww", "admin") && centre != null
+    var choosing by remember(state.scope, centre) { mutableStateOf(false) }
+    var childId by remember(state.scope, centre) { mutableStateOf<String?>(null) }
+    val eligible = remember(state.children, centre, worker) {
+        if (!worker || centre == null) emptyList() else state.children.filter { canRequestMeal(it, centre.id) }
+    }
+    val child = eligible.firstOrNull { it.clientUuid == childId }
+    LaunchedEffect(childId, child) { if (child == null) childId = null }
+    if (child != null && centre != null) {
+        key(child.clientUuid, centre.id) { MealScreen(model, child, centre) { childId = null } }
+        return
+    }
+    if (choosing && worker) {
+        StudioChildPicker(eligible, state.busy, R.string.studio_no_eligible, { choosing = false }) {
+            choosing = false
+            childId = it.clientUuid
+        }
+    }
     val snapshot = state.catalogue
     val rows = snapshot?.items.orEmpty()
     var query by rememberSaveable { mutableStateOf("") }
@@ -278,27 +292,30 @@ internal fun FoodCatalogueScreen(model: ChildViewModel, state: ChildScreenState,
     val current = rows.firstOrNull { it.reviewed && it.foodId == selected }
     if (current != null) {
         key(current.foodId, current.catalogueVersion) {
-            FoodDetails(model, current) { selected = null }
+            ModalBottomSheet(onDismissRequest = { selected = null },
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
+                FoodDetails(model, current) { selected = null }
+            }
         }
-        return
     }
     val groups = remember(rows) { listOf("") + rows.filter { it.reviewed }.map { it.groupName }.distinct().sorted() }
     val active = group.takeIf { it in groups }.orEmpty()
     val matches = remember(rows, query, active) { matchingFoods(rows, query, active) }
-    NutritionPage(stringResource(R.string.food_catalogue_title), back) {
+    NutritionPage(stringResource(R.string.studio_guide), back, stringResource(R.string.studio_local_ideas)) {
         LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 ConnectionNotice()
-                BalMitrLabeledField(query, { query = it.take(100) }, stringResource(R.string.food_search),
-                    stringResource(R.string.food_hint))
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    groups.forEach { category ->
-                        FilterChip(selected = active == category, onClick = { group = category },
-                            label = { Text(groupTitle(category)) }, shape = CircleShape,
-                            modifier = Modifier.heightIn(min = 48.dp),
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primaryContainer))
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    DiscoveryFilters(query, stringResource(R.string.food_search),
+                        groups.map { it to if (it.isEmpty()) stringResource(R.string.studio_all_foods) else groupTitle(it) },
+                        active, { query = it }, { group = it })
+                    if (worker) {
+                        Button({ choosing = true }, Modifier.fillMaxWidth(), enabled = !state.busy,
+                            shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.studio_choose_meals)) }
                     }
+                    Text(stringResource(R.string.food_catalogue_title), fontWeight = FontWeight.Bold,
+                        modifier = Modifier.semantics { heading() })
                 }
             }
             item {
@@ -313,8 +330,8 @@ internal fun FoodCatalogueScreen(model: ChildViewModel, state: ChildScreenState,
             }
             if (snapshot != null && matches.isEmpty()) item {
                 NutritionCard {
-                    Text(stringResource(if (rows.isEmpty()) R.string.food_empty else R.string.food_no_matches))
-                    if (rows.isNotEmpty()) TextButton(onClick = { query = ""; group = "" }) {
+                    Text(stringResource(if (rows.none { it.reviewed }) R.string.food_empty else R.string.food_no_matches))
+                    if (rows.any { it.reviewed }) TextButton(onClick = { query = ""; group = "" }) {
                         Text(stringResource(R.string.food_reset))
                     }
                 }
@@ -328,13 +345,15 @@ internal fun FoodCatalogueScreen(model: ChildViewModel, state: ChildScreenState,
 
 @Composable
 private fun FoodCard(food: FoodItemEntity, open: () -> Unit) {
-    OutlinedCard(onClick = open, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+    OutlinedCard(onClick = open, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.outlinedCardColors(containerColor = Color.White, contentColor = Ink.TextPrimary),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(food.nameEn, fontWeight = FontWeight.Bold)
-            if (food.nameHi.isNotBlank()) Text(food.nameHi)
-            Text(groupTitle(food.groupName), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val hindi = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "hi"
+            val translated = hindi && food.nameHi.isNotBlank()
+            Text(if (translated) food.nameHi else food.nameEn, fontWeight = FontWeight.Bold)
+            if (food.nameHi.isNotBlank()) Text(if (translated) food.nameEn else food.nameHi)
+            Text(groupTitle(food.groupName), color = Ink.TextSecondary)
         }
     }
 }
@@ -359,8 +378,9 @@ private fun FoodDetails(model: ChildViewModel, food: FoodItemEntity, back: () ->
             (0 until array.length()).joinToString(", ") { array.getString(it) }
         }.getOrDefault("")
     }
-    NutritionPage(stringResource(R.string.food_details), back) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+    Column(Modifier.fillMaxWidth().studioEnter(food.foodId, sheet = true).padding(horizontal = 20.dp)) {
+        Text(stringResource(R.string.food_details), style = MaterialTheme.typography.titleLarge)
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             NutritionCard(tinted = true) {
                 MethodLabel(groupTitle(food.groupName))

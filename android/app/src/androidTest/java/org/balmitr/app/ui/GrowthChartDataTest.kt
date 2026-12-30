@@ -29,6 +29,16 @@ class GrowthChartDataTest {
         assertEquals(0, chartData(curve("wfh"), listOf(assessment(table = "wfl")))!!.observed.size)
     }
 
+    @Test fun recentVisitsUseDateBeforeSortingByHeight() {
+        val visits = listOf(82.0, 76.0, 78.0, 77.0).mapIndexed { index, height ->
+            ObservedPoint(height, 10.0, "2025-01-0" + (index + 1), null, null)
+        }
+        val complete = ChartData(emptyList(), visits.sortedBy { it.x })
+        assertEquals(listOf(76.0, 77.0, 78.0), chartWindow(complete, true).observed.map { it.x })
+        assertEquals(complete, chartWindow(complete, false))
+        assertEquals(emptyList<ObservedPoint>(), chartWindow(ChartData(emptyList(), emptyList()), true).observed)
+    }
+
     @Test fun invalidReferenceIsNotDisplayed() {
         assertNull(chartData(curve().copy(pointsJson = "[]"), listOf(assessment())))
     }

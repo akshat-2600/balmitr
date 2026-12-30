@@ -16,11 +16,16 @@ import org.balmitr.app.data.network.*
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
+data class SyncQueueEntry(val kind: String, val childClientUuid: String, val issue: String?,
+    val date: String? = null, val blocked: Boolean = false)
+
 data class SyncProgress(
     val phase: String, val pending: Int, val failed: Int, val lastSync: Long?,
     val issues: Map<Pair<String, String>, String> = emptyMap(),
     val revision: Long = 0L,
-    val assessmentsPending: Boolean = false
+    val assessmentsPending: Boolean = false,
+    val queue: List<SyncQueueEntry> = emptyList(),
+    val generation: Long? = null
 )
 
 object SyncJobs {
@@ -57,28 +62,30 @@ object SyncJobs {
         val dao = db.syncDao()
         val registrations = db.childDao().pendingByCentre(id)
         val visits = dao.pendingVisits(id)
-        val care = db.careDao().queue(id)
+        val care = db.careDao().queuedStatus(id)
         val failures = dao.failures(id).associate { it.stream to it.value }
         val issues = mutableMapOf<Pair<String, String>, String>()
-        fun match(kind: String, key: String, base: Int = 0, sequence: Long = 0) {
-            val op = operationId("$kind:$base", key, sequence)
-            failures["failed:$op"]?.let { issues[kind to key] = it }
+        val queue = mutableListOf<SyncQueueEntry>()
+        fun match(kind: String, key: String, child: String, base: Int = 0, sequence: Long = 0, date: String? = null) {
+            val issue = if (failures.isEmpty()) null else failures["failed:" + operationId("$kind:$base", key, sequence)]
+            val blocked = (kind to key) in issues
+            if (issue != null) issues[kind to key] = issue
+            queue.add(SyncQueueEntry(kind, child, issue, date, blocked))
         }
-        if (failures.isNotEmpty()) {
-            registrations.forEach { match("child", it.clientUuid) }
-            visits.forEach { match("measurement", it.clientUuid) }
-            care.forEach { write ->
-                val stream = careStreams.entries.firstOrNull { it.value.path == write.kind }
-                if (stream != null) match(stream.key, write.id, write.baseVersion, write.sequence)
-            }
+        registrations.forEach { match("child", it.clientUuid, it.clientUuid) }
+        visits.forEach { match("measurement", it.clientUuid, it.childClientUuid, date = it.measurementDate) }
+        care.forEach { write ->
+            val stream = careStreams.entries.firstOrNull { it.value.path == write.kind }
+            match(stream?.key ?: "care", write.id, write.childClientUuid, write.baseVersion, write.sequence)
         }
-        val pending = registrations.size + visits.size + care.size - issues.size
+        val pending = queue.count { it.issue == null }
         val last = dao.mark(id, "last")?.at
         val assessmentsPending = dao.hasPendingAssessments(id)
         val key = scope.userId to id
         mutable.update { current ->
             val revision = (current[key]?.revision ?: 0L) + if (phase in setOf("idle", "attention", "retry")) 1L else 0L
-            current + (key to SyncProgress(phase, pending, failures.size, last, issues, revision, assessmentsPending))
+            current + (key to SyncProgress(phase, pending, failures.size, last, issues, revision, assessmentsPending,
+                if (phase == "denied") emptyList() else queue.toList(), scope.session.generation))
         }
     }
 

@@ -102,6 +102,27 @@ class SyncEngineTest {
         assertEquals(0, outbox().send(outbox().careWrites()))
         assertEquals(2, db.careDao().queue(centre.id).size)
         assertEquals("conflict", db.syncDao().failures(centre.id).single().value)
+        assertTrue(db.careDao().queuedStatus(uuid()).isEmpty())
+        SyncJobs.publish(db, scope, centre, "attention")
+        val snapshot = requireNotNull(SyncJobs.progress.value[scope.userId to centre.id])
+        assertEquals(1, snapshot.pending)
+        assertEquals(1, snapshot.failed)
+        assertEquals(2, snapshot.queue.size)
+        assertEquals("conflict", snapshot.queue.first().issue)
+        assertTrue(snapshot.queue.last().blocked)
+        assertNull(snapshot.queue.last().issue)
+    }
+
+    @Test fun queueOnlyIncludesTheSelectedCentreAndHidesDeniedRows() = runBlocking {
+        db.measurementDao().insert(visit())
+        SyncJobs.publish(db, scope, centre, "pending")
+        val key = scope.userId to centre.id
+        val snapshot = requireNotNull(SyncJobs.progress.value[key])
+        assertEquals("measurement", snapshot.queue.single().kind)
+        assertEquals(child.clientUuid, snapshot.queue.single().childClientUuid)
+        assertTrue(db.syncDao().pendingVisits(uuid()).isEmpty())
+        SyncJobs.publish(db, scope, centre, "denied")
+        assertTrue(requireNotNull(SyncJobs.progress.value[key]).queue.isEmpty())
     }
 
     @Test fun deletionProtectsPendingAndNewerVisits() = runBlocking {

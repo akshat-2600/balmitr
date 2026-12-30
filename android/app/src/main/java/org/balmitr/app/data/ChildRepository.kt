@@ -24,7 +24,7 @@ data class CentreAccess(val id: String, val name: String)
 data class ChildScope internal constructor(val userId: String, val role: String,
                                            val centres: List<CentreAccess>, internal val session: SessionSnapshot)
 data class ChildDraft(val name: String, val birthDate: String, val sex: String,
-                      val guardian: String, val locality: String, val noticeVersion: String)
+                      val guardian: String, val locality: String, val noticeVersion: String, val contact: String = "")
 class CentreAccessRevokedException : IOException("Centre access is no longer available.")
 
 /** Workers always require fresh authorization. Only the unlocked dashboard can restore a scope. */
@@ -129,6 +129,30 @@ class ChildRepository(private val api: ChildApi, private val session: SessionMan
         } finally { db.close() }
     }
 
+    internal suspend fun directoryGuardians(scope: ChildScope, centre: CentreAccess, child: String? = null): Map<String, String> {
+        check(scope.role in setOf("aww", "admin"))
+        checkScope(scope, centre)
+        val db = databases.open(BuildConfig.BASE_URL, scope.userId)
+        return try {
+            val names = db.childDao().directoryGuardians(centre.id, child)
+                .groupBy({ it.childId }, { it.guardianName }).mapValues { it.value.joinToString(", ") }
+            checkScope(scope, centre)
+            names
+        } finally { db.close() }
+    }
+
+    internal suspend fun dashboardVisits(scope: ChildScope, centre: CentreAccess, today: String):
+        List<org.balmitr.app.data.local.MeasurementEntity> {
+        check(scope.role in setOf("aww", "admin"))
+        checkScope(scope, centre)
+        val db = databases.open(BuildConfig.BASE_URL, scope.userId)
+        return try {
+            val visits = db.measurementDao().dashboardVisits(centre.id, today)
+            checkScope(scope, centre)
+            visits
+        } finally { db.close() }
+    }
+
     suspend fun cached(scope: ChildScope, centre: CentreAccess): List<ChildEntity> {
         checkScope(scope, centre)
         val db = databases.open(BuildConfig.BASE_URL, scope.userId)
@@ -141,6 +165,7 @@ class ChildRepository(private val api: ChildApi, private val session: SessionMan
 
     suspend fun save(scope: ChildScope, centre: CentreAccess, draft: ChildDraft) {
         checkScope(scope, centre, write = true)
+        require(draft.contact.isEmpty() || draft.contact.matches(Regex("[+]91[0-9]{10}")))
         require(draft.name.isNotBlank() && draft.name.length <= 200 && draft.guardian.isNotBlank() &&
             draft.guardian.length <= 200 && draft.locality.length <= 200 && draft.sex in setOf("M", "F") &&
             draft.noticeVersion.isNotBlank() && draft.noticeVersion.length <= 64)
@@ -162,7 +187,7 @@ class ChildRepository(private val api: ChildApi, private val session: SessionMan
             db.childDao().insertChildAndGuardian(
                 ChildEntity(childId, null, centre.id, draft.name.trim(), draft.birthDate, draft.sex,
                     "PENDING", null, null, null, "recorded", draft.noticeVersion.trim()),
-                GuardianEntity(guardianId, null, draft.guardian.trim(), "", draft.locality.trim()),
+                GuardianEntity(guardianId, null, draft.guardian.trim(), draft.contact, draft.locality.trim()),
                 GuardianChildEntity(guardianId, childId, ""))
             SyncJobs.publish(db, scope, centre, "pending")
             SyncJobs.request(databases.appContext)

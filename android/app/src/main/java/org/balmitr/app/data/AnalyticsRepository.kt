@@ -18,6 +18,11 @@ internal interface AnalyticsApi {
     suspend fun page(@Query("month") month: String, @Query("centre_id") centre: String?,
         @Query("page") page: Int, @Tag session: SessionSnapshot): Response<ResponseBody>
 
+    @Streaming
+    @GET("analytics/export/")
+    suspend fun csv(@Query("month") month: String, @Query("centre_id") centre: String,
+        @Tag session: SessionSnapshot): Response<ResponseBody>
+
     @POST("reports/")
     suspend fun request(@Body body: RequestBody, @Tag session: SessionSnapshot): Response<ResponseBody>
 
@@ -84,6 +89,8 @@ internal fun parseDashboard(json: String, scope: ChildScope, query: DashboardQue
     }, more)
 }
 
+internal class AnalyticsDenied : IllegalStateException("Supervisor access denied")
+
 internal class AnalyticsRepository(private val api: AnalyticsApi, private val authorized: (ChildScope) -> Boolean) {
     private data class Key(val user: String, val generation: Long, val filter: DashboardQuery)
     private val pages = linkedMapOf<Key, Pair<Long, DashboardPage>>()
@@ -118,12 +125,46 @@ internal class AnalyticsRepository(private val api: AnalyticsApi, private val au
         }
         if (!response.isSuccessful) {
             clear()
+            response.errorBody()?.close()
+            if (response.code() == 403 || response.code() == 404) throw AnalyticsDenied()
             error("Dashboard unavailable")
         }
         val page = parseDashboard(requireNotNull(response.body()).string(), scope, filter)
         checkAccess(scope, filter.centre)
         remember(key, page)
         return page
+    }
+
+    // Compare exactly the same assigned centres. A changed page is not a zero-valued month.
+    suspend fun matchingHistory(scope: ChildScope, filter: DashboardQuery, ids: Set<String>): DashboardPage? {
+        val page = load(scope, filter)
+        return page.takeIf { it.rows.map { row -> row.centre.id }.toSet() == ids }
+    }
+
+    suspend fun exportCsv(scope: ChildScope, centre: String, month: String): ByteArray {
+        checkAccess(scope, centre)
+        val response = api.csv(DashboardQuery(month, centre).month, centre, scope.session)
+        if (!response.isSuccessful) {
+            response.errorBody()?.close()
+            if (response.code() in listOf(403, 404)) {
+                clear()
+                throw AnalyticsDenied()
+            }
+            error("Export unavailable")
+        }
+        return requireNotNull(response.body()).use { body ->
+            val type = body.contentType()
+            require(type?.type == "text" && type.subtype == "csv")
+            val source = body.source()
+            require(!source.request(256L * 1024 + 1))
+            val bytes = source.readByteArray()
+            val lines = bytes.decodeToString().trimEnd('\r', '\n').lines()
+            require(lines.size == 2)
+            require(lines.first().startsWith("centre_id,month,name,"))
+            require(lines[1].startsWith(centre + "," + month + ","))
+            checkAccess(scope, centre)
+            bytes
+        }
     }
 
     suspend fun generate(scope: ChildScope, centre: String, month: String, child: String?): String {

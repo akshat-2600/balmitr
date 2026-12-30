@@ -1,0 +1,23 @@
+<resources>
+    <string name="family_hello">Hello</string>
+    <string name="family_intro">Read-only growth companion for %1$s</string>
+    <string name="family_readonly">Read-only view</string>
+    <string name="family_last">Last checked on %1$s</string>
+    <string name="family_kg">%1$.2f kg</string>
+    <string name="family_progress">View growth progress</string>
+    <string name="family_visit">Next centre visit</string>
+    <string name="family_bring">Please bring your child’s growth card if you have it handy.</string>
+    <string name="family_support">Support &amp; help</string>
+    <string name="family_tips">Simple tips and how to reach your Anganwadi worker.</string>
+    <string name="family_safety">Read-only family view. Contact your Anganwadi worker to update a record. Worker notes and other families’ records are hidden.</string>
+    <string name="family_link">Ask your Anganwadi worker for a private access code. Use the code only in your own account.</string>
+    <string name="family_contact">For questions about a visit or a measurement, contact your Anganwadi worker at the centre.</string>
+    <string name="family_search">Search feeding guidance</string>
+    <string name="family_none">No matching guidance</string>
+    <string name="family_featured">Featured guidance</string>
+    <string name="family_more">More guidance</string>
+    <string name="family_read">Read guidance</string>
+    <string name="family_checked">Recorded visits</string>
+    <string name="family_point">Visit %1$d of %2$d</string>
+    <string name="family_other">Link another child</string>
+</resources>

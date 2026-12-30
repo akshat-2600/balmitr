@@ -1,0 +1,23 @@
+<resources>
+    <string name="family_hello">नमस्ते</string>
+    <string name="family_intro">%1$s की वृद्धि और पोषण जानकारी</string>
+    <string name="family_readonly">केवल देखने के लिए</string>
+    <string name="family_last">पिछली जाँच %1$s को</string>
+    <string name="family_kg">%1$.2f किलो</string>
+    <string name="family_progress">वृद्धि की प्रगति देखें</string>
+    <string name="family_visit">अगली केंद्र भेंट</string>
+    <string name="family_bring">यदि उपलब्ध हो तो बच्चे का वृद्धि कार्ड साथ लाएँ।</string>
+    <string name="family_support">सहायता और समर्थन</string>
+    <string name="family_tips">आसान सुझाव और अपनी आंगनवाड़ी कार्यकर्ता से संपर्क की जानकारी।</string>
+    <string name="family_safety">परिवार के लिए केवल देखने की सुविधा। रिकॉर्ड बदलने के लिए आंगनवाड़ी कार्यकर्ता से संपर्क करें। कार्यकर्ता के नोट और अन्य परिवारों के रिकॉर्ड नहीं दिखते।</string>
+    <string name="family_link">अपनी आंगनवाड़ी कार्यकर्ता से निजी एक्सेस कोड माँगें। कोड का इस्तेमाल केवल अपने खाते में करें।</string>
+    <string name="family_contact">भेंट या माप के बारे में सवाल हों तो केंद्र में अपनी आंगनवाड़ी कार्यकर्ता से संपर्क करें।</string>
+    <string name="family_search">आहार संबंधी सुझाव खोजें</string>
+    <string name="family_none">कोई सुझाव नहीं मिला</string>
+    <string name="family_featured">मुख्य सुझाव</string>
+    <string name="family_more">अन्य सुझाव</string>
+    <string name="family_read">सुझाव पढ़ें</string>
+    <string name="family_checked">दर्ज की गई भेंटें</string>
+    <string name="family_point">कुल %2$d में से भेंट %1$d</string>
+    <string name="family_other">दूसरे बच्चे को जोड़ें</string>
+</resources>

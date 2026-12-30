@@ -1,0 +1,14 @@
+<resources>
+    <string name="prefs_english">English</string>
+    <string name="prefs_reminders">Follow-up reminders</string>
+    <string name="prefs_worker_only">Available to Anganwadi workers only.</string>
+    <string name="prefs_sync">Offline &amp; sync status</string>
+    <string name="prefs_lock">Screen lock</string>
+    <string name="prefs_about">About BalMitr</string>
+    <string name="prefs_no_records">No records in this view</string>
+    <string name="prefs_reset">Reset filters</string>
+    <string name="prefs_empty_hint">Reset filters or register a new child to get started.</string>
+    <string name="prefs_unavailable">Unable to load records right now</string>
+    <string name="prefs_retry_hint">Could not refresh the centre list. Saved entries remain on this device.</string>
+    <string name="prefs_school">For college demonstrations, use synthetic records only.</string>
+</resources>

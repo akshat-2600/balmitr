@@ -1,6 +1,5 @@
 package org.balmitr.app.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -76,73 +75,76 @@ internal fun FamilyScreen(model: ChildViewModel, scope: ChildScope, pin: () -> U
             delay(60000)
         }
     }
-    Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
+    var section by androidx.compose.runtime.saveable.rememberSaveable(scope.userId) { mutableStateOf("home") }
+    LaunchedEffect(section) { input = "" }
+    androidx.activity.compose.BackHandler(section != "home") { section = "home" }
+    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
         FamilyConnectionNotice(link, page?.offline == true, unreachable)
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.w11_family), style = MaterialTheme.typography.headlineMedium,
+        Column(Modifier.weight(1f).fillMaxWidth().studioEnter(section).verticalScroll(key(section) { rememberScrollState() })
+            .padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (section == "home") Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Brand()
+                LanguageSwitch()
+            }
+            val children = page?.children.orEmpty()
+            var selection by remember(scope, children) { mutableIntStateOf(0) }
+            val selected = children.getOrNull(selection)
+            val title = when (section) {
+                "growth" -> R.string.studio_growth_charts
+                "guidance" -> R.string.studio_nutrition_title
+                "profile" -> R.string.studio_nav_settings
+                else -> if (selected == null) R.string.w11_family else R.string.family_hello
+            }
+            if (section == "profile") StudioSettings(scope, null, busy, pin, signOut)
+            else Text(stringResource(title), style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.semantics { heading() })
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (failed) Text(stringResource(R.string.w11_failed), color = MaterialTheme.colorScheme.error)
-            page?.let { result ->
-                if (result.children.isEmpty()) Text(stringResource(R.string.w11_empty))
-                result.children.forEach { FamilySummary(it) }
-            }
-            OutlinedButton(onClick = { jobs.launch { update() } }, enabled = !busy) { Text(stringResource(R.string.week5_refresh)) }
-            HorizontalDivider()
-            Text(stringResource(R.string.w11_account, scope.userId))
-            OutlinedTextField(value = input, onValueChange = {
-                input = it.uppercase().filter { c -> c in "0123456789ABCDEF" }.take(16)
-            }, label = { Text(stringResource(R.string.w11_code)) }, singleLine = true,
-                visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-            Button(enabled = !busy && input.length == 16, onClick = {
-                val code = input
-                input = ""
-                jobs.launch { update(code) }
-            }) { Text(stringResource(R.string.w11_link)) }
-            TextButton(onClick = pin) { Text(stringResource(R.string.design_change_pin)) }
-            TextButton(onClick = signOut) { Text(stringResource(R.string.design_sign_out)) }
-        }
-    }
-}
-
-@Composable
-internal fun FamilySummary(child: FamilyChild) {
-    OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(child.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-            Text(stringResource(R.string.w11_months, child.months))
-            Text(stringResource(R.string.w11_next, child.next ?: stringResource(R.string.w11_unscheduled)),
-                color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.w11_chart), style = MaterialTheme.typography.titleMedium)
-            if (child.growth.isEmpty()) Text(stringResource(R.string.week5_empty))
-            else {
-                val color = MaterialTheme.colorScheme.primary
-                val rows = child.growth
-                val max = rows.maxOf { it.kg }
-                Canvas(Modifier.fillMaxWidth().height(112.dp)) {
-                    val points = rows.mapIndexed { i, row ->
-                        androidx.compose.ui.geometry.Offset((i + 0.5f) * size.width / rows.size,
-                            size.height - 6.dp.toPx() - (size.height - 12.dp.toPx()) * (row.kg / max).toFloat())
+            if (section != "profile" && page != null) {
+                if (selected == null) Text(stringResource(R.string.w11_empty))
+                else {
+                    if (section == "home") Text(stringResource(R.string.family_intro, selected.name))
+                    if (children.size > 1) {
+                        var menu by remember { mutableStateOf(false) }
+                        Box {
+                            OutlinedButton({ menu = true }, Modifier.fillMaxWidth()) { Text(selected.name) }
+                            DropdownMenu(menu, { menu = false }) {
+                                children.forEachIndexed { index, child ->
+                                    DropdownMenuItem({ Text(child.name + " · " + stringResource(R.string.w11_months, child.months)) },
+                                        { selection = index; menu = false })
+                                }
+                            }
+                        }
                     }
-                    points.zipWithNext { from, to -> drawLine(color, from, to, 2.dp.toPx()) }
-                    points.forEach { drawCircle(color, 4.dp.toPx(), it) }
+                    FamilySummary(selected, section, { section = "growth" }, { section = "guidance" })
                 }
-                rows.forEach { Text(stringResource(R.string.w11_reading, it.day, it.kg)) }
             }
-            Text(stringResource(R.string.w11_guidance), style = MaterialTheme.typography.titleMedium)
-            if (child.guidance.isEmpty()) Text(stringResource(R.string.w11_unavailable))
-            child.guidance.forEach { card ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(card.title, style = MaterialTheme.typography.titleMedium)
-                        Text(card.body)
-                        Text(stringResource(R.string.w11_source, card.source, card.reviewer),
-                            style = MaterialTheme.typography.bodySmall)
-                    }
+            if (section != "profile") OutlinedButton(onClick = { jobs.launch { update() } }, enabled = !busy) { Text(stringResource(R.string.week5_refresh)) }
+            var linking by remember(scope, section) { mutableStateOf(false) }
+            val canLink = section == "home" || section == "profile"
+            if (canLink && selected != null) {
+                TextButton({
+                    linking = !linking
+                    input = ""
+                }) { Text(stringResource(if (linking) R.string.design_cancel else R.string.family_other)) }
+            }
+            if (canLink && (selected == null || linking)) {
+                HorizontalDivider()
+                StudioCard {
+                    Text(stringResource(R.string.w11_account, scope.userId))
+                    OutlinedTextField(value = input, onValueChange = {
+                        input = it.uppercase().filter { c -> c in "0123456789ABCDEF" }.take(16)
+                    }, label = { Text(stringResource(R.string.w11_code)) }, singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                    Button(enabled = !busy && link != LinkState.OFFLINE && input.length == 16, onClick = {
+                        val code = input
+                        input = ""
+                        jobs.launch { update(code); if (!failed && !unreachable) linking = false }
+                    }) { Text(stringResource(R.string.w11_link)) }
                 }
             }
         }
+        StudioNavigation("caregiver", section) { section = it }
     }
 }
 

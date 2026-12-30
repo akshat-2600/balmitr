@@ -47,8 +47,41 @@ class DatabaseTest {
         assertEquals(emptyList<RiskEntity>(), db.riskDao().cached("a"))
     }
 
+    @Test fun dashboardUsesOneLatestConsentedVisitPerChildInCentre() = runBlocking {
+        for (centre in listOf("a", "b")) db.centreDao().insert(CentreEntity(centre, "Synthetic"))
+        val dao = db.measurementDao()
+        val visit = MeasurementEntity("v1", null, "one", "2026-12-01", "9.10", "75.00",
+            "lying", false, null, "PENDING", null)
+        for (id in listOf("one", "other", "removed", "pending", "two")) {
+            db.childDao().insert(child(id, if (id == "other") "b" else "a").copy(
+                consentStatus = if (id == "pending") "pending" else "recorded",
+                deletedAt = if (id == "removed") "2026-12-01" else null))
+            dao.insert(visit.copy(clientUuid = "v-" + id, childClientUuid = id))
+        }
+        dao.insert(visit.copy(measurementDate = "2026-12-02"))
+        dao.insert(visit.copy(clientUuid = "v2", measurementDate = "2026-12-02"))
+        dao.insert(visit.copy(clientUuid = "future", measurementDate = "2027-01-01"))
+        assertEquals(listOf("v1", "v-two"), dao.dashboardVisits("a", "2026-12-03").map { it.clientUuid })
+        assertEquals(listOf("v-other"), dao.dashboardVisits("b", "2026-12-03").map { it.clientUuid })
+    }
+
     @Test fun emptyCentreHasNoChildren() = runBlocking {
         assertEquals(emptyList<ChildEntity>(), db.childDao().observeByCentre("synthetic-centre").first())
+    }
+
+    @Test fun guardianDirectoryRespectsCentreConsentDeletionAndProfile() = runBlocking {
+        for (centre in listOf("a", "b")) db.centreDao().insert(CentreEntity(centre, "Synthetic"))
+        val dao = db.childDao()
+        for (id in listOf("one", "two", "pending", "deleted", "outside")) {
+            val row = child(id, if (id == "outside") "b" else "a").copy(
+                consentStatus = if (id == "pending") "pending" else "recorded",
+                deletedAt = if (id == "deleted") "2026-12-01" else null)
+            dao.insertChildAndGuardian(row, GuardianEntity("g-$id", null, "Guardian $id", null, null),
+                GuardianChildEntity("g-$id", id, "parent"))
+        }
+        assertEquals(listOf("one", "two"), dao.directoryGuardians("a").map { it.childId })
+        assertEquals(listOf("Guardian two"), dao.directoryGuardians("a", "two").map { it.guardianName })
+        assertEquals(emptyList<DirectoryGuardian>(), dao.directoryGuardians("b", "one"))
     }
 
     @Test fun childAndGuardianAreSavedTogether() = runBlocking {

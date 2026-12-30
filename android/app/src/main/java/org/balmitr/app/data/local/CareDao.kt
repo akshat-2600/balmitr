@@ -31,6 +31,10 @@ private const val VISIBLE = """ FROM care_records r JOIN children c ON c.serverI
     WHERE c.centreServerId=r.centreId AND r.centreId=:centre AND c.deletedAt IS NULL
     AND c.consentStatus='recorded' """
 
+// Display projection only. Do not load note bodies into the sync status flow.
+data class QueuedCareStatus(val kind: String, val id: String, val baseVersion: Int,
+    val sequence: Long, val childClientUuid: String)
+
 @Dao
 interface CareDao {
     @Query("SELECT r.*" + VISIBLE + " ORDER BY r.dueOn, r.id")
@@ -47,6 +51,12 @@ interface CareDao {
         WHERE r.centreId=:centre AND c.deletedAt IS NULL AND c.consentStatus='recorded'
         ORDER BY w.sequence""")
     suspend fun queue(centre: String): List<CareWrite>
+
+    @Query("""SELECT w.kind, w.id, w.baseVersion, w.sequence, c.clientUuid AS childClientUuid FROM care_writes w JOIN care_records r ON w.kind=r.kind AND w.id=r.id
+        JOIN children c ON c.serverId=r.childId AND c.centreServerId=r.centreId
+        WHERE r.centreId=:centre AND c.deletedAt IS NULL AND c.consentStatus='recorded'
+        ORDER BY w.sequence""")
+    suspend fun queuedStatus(centre: String): List<QueuedCareStatus>
 
     @Upsert suspend fun put(row: CareEntity)
     @Insert suspend fun enqueue(write: CareWrite)

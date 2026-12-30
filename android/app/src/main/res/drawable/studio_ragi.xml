@@ -1,0 +1,15 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="72dp" android:height="72dp" android:viewportWidth="72" android:viewportHeight="72">
+    <path android:pathData="M18,0 H54 A18,18 0 0 1 72,18 V54 A18,18 0 0 1 54,72 H18 A18,18 0 0 1 0,54 V18 A18,18 0 0 1 18,0Z" android:fillColor="#F5EBE6" />
+    <path android:pathData="M31 20C30 16.5 32.5 14.5 31.5 11.5" android:strokeColor="#8B5642" android:strokeWidth="1.7" android:strokeLineCap="round" android:fillAlpha="0.4000" android:strokeAlpha="0.4000" />
+    <path android:pathData="M40 21C39 17.5 41.5 15.5 40.5 12.5" android:strokeColor="#8B5642" android:strokeWidth="1.7" android:strokeLineCap="round" android:fillAlpha="0.4000" android:strokeAlpha="0.4000" />
+    <path android:pathData="M17 35C18 24.5 26 21 36 21C46 21 54 24.5 55 35H17Z" android:fillColor="#8D5540" />
+    <path android:pathData="M22 33C24 26 42 25 49 31" android:strokeColor="#B0735B" android:strokeWidth="2.2" android:strokeLineCap="round" android:fillAlpha="0.6500" android:strokeAlpha="0.6500" />
+    <path android:pathData="M28,27 A2,2 0 1 0 32,27 A2,2 0 1 0 28,27Z" android:fillColor="#F5A623" />
+    <path android:pathData="M36.8,25.5 A2.2,2.2 0 1 0 41.2,25.5 A2.2,2.2 0 1 0 36.8,25.5Z" android:fillColor="#FDE3B0" />
+    <group android:rotation="-18" android:pivotX="44" android:pivotY="30">
+    <path android:pathData="M41.6,30 A2.4,1.4 0 1 0 46.4,30 A2.4,1.4 0 1 0 41.6,30Z" android:fillColor="#237A50" />
+    </group>
+    <path android:pathData="M15 35H57C57 47.5 47.5 55 36 55C24.5 55 15 47.5 15 35Z" android:fillColor="#FFFFFF" android:strokeColor="#DCE5E1" android:strokeWidth="1.6" />
+    <path android:pathData="M16.5 40H55.5C54 46.5 46.5 54 36 54C25.5 54 18 46.5 16.5 40Z" android:fillColor="#E99F2B" android:fillAlpha="0.8800" android:strokeAlpha="0.8800" />
+    <path android:pathData="M28.75,54 H43.25 A1.75,1.75 0 0 1 45,55.75 V55.75 A1.75,1.75 0 0 1 43.25,57.5 H28.75 A1.75,1.75 0 0 1 27,55.75 V55.75 A1.75,1.75 0 0 1 28.75,54Z" android:fillColor="#A96508" />
+</vector>

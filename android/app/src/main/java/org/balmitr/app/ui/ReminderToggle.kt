@@ -4,6 +4,18 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.balmitr.app.ui.theme.BalMitrColors as Ink
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -15,7 +27,7 @@ import org.balmitr.app.data.CareReminders
 import org.balmitr.app.data.ChildScope
 
 @Composable
-internal fun ReminderToggle(scope: ChildScope) {
+internal fun ReminderToggle(scope: ChildScope, settings: Boolean = false) {
     val context = LocalContext.current.applicationContext
     val jobs = rememberCoroutineScope()
     var enabled by remember(scope.userId) { mutableStateOf(CareReminders.enabled(context, scope.userId)) }
@@ -29,7 +41,7 @@ internal fun ReminderToggle(scope: ChildScope) {
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         if (it) enable() else denied = true
     }
-    TextButton(enabled = !busy, onClick = {
+    val toggle: () -> Unit = {
         if (enabled) {
             busy = true
             jobs.launch {
@@ -37,6 +49,24 @@ internal fun ReminderToggle(scope: ChildScope) {
             }
         } else if (Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
         else enable()
-    }) { Text(stringResource(if (enabled) R.string.care_off else R.string.care_on)) }
+    }
+    if (settings) ReminderSetting(enabled, busy, toggle)
+    else TextButton(enabled = !busy, onClick = toggle) { Text(stringResource(if (enabled) R.string.care_off else R.string.care_on)) }
     if (denied) Text(stringResource(R.string.care_denied))
+}
+
+@Composable
+internal fun ReminderSetting(enabled: Boolean, busy: Boolean, toggle: (() -> Unit)?) {
+    val action = if (toggle == null) Modifier.semantics(mergeDescendants = true) { disabled() }
+        else Modifier.toggleable(enabled, enabled = !busy, role = Role.Switch) { toggle() }
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).then(action),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(painterResource(R.drawable.studio_prefs_bell), null, Modifier.size(20.dp), tint = Ink.PrimaryTeal)
+        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+            Text(stringResource(R.string.prefs_reminders), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold)
+            if (toggle == null) Text(stringResource(R.string.prefs_worker_only), color = Ink.TextSecondary,
+                fontSize = 12.sp, lineHeight = 16.sp)
+        }
+        Switch(checked = enabled, onCheckedChange = null, enabled = toggle != null && !busy)
+    }
 }

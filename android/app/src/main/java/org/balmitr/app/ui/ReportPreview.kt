@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,14 +28,18 @@ internal fun ChildReport(repo: AnalyticsRepository, scope: ChildScope, centre: S
     ReportButton(repo, scope, centre, month, child)
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReportButton(repo: AnalyticsRepository, scope: ChildScope, centre: String,
-                          month: String, child: String?) {
+                          month: String, child: String?, previewOnly: Boolean = false, enabled: Boolean = true) {
     var open by remember(scope, centre, month, child) { mutableStateOf(false) }
     val title = stringResource(if (child == null) R.string.awc_pdf else R.string.awc_child_pdf)
-    Button({ open = true }, Modifier.fillMaxWidth()) { Text(title) }
+    if (previewOnly) OutlinedButton({ open = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        shape = MaterialTheme.shapes.large, enabled = enabled) { Text(stringResource(R.string.sup_preview)) }
+    else Button({ open = true }, Modifier.fillMaxWidth(), enabled = enabled) { Text(title) }
     if (!open) return
-    Dialog(onDismissRequest = { open = false }) {
+    ModalBottomSheet(onDismissRequest = { open = false },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         val context = LocalContext.current
         var id by remember { mutableStateOf<String?>(null) }
         var bytes by remember { mutableStateOf<ByteArray?>(null) }
@@ -68,7 +71,7 @@ internal fun ReportButton(repo: AnalyticsRepository, scope: ChildScope, centre: 
             }
         }
         Surface(shape = MaterialTheme.shapes.large) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 val sheet = preview
                 when {
@@ -92,7 +95,7 @@ internal fun ReportButton(repo: AnalyticsRepository, scope: ChildScope, centre: 
                             TextButton({ page++ }, enabled = page + 1 < sheet.total) { Text(stringResource(R.string.awc_next)) }
                         }
                         Text(stringResource(R.string.awc_private), style = MaterialTheme.typography.bodySmall)
-                        Button({ sharing = true }) { Text(stringResource(R.string.awc_share)) }
+                        Button({ sharing = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.awc_share)) }
                     }
                 }
                 TextButton({ open = false }) { Text(stringResource(R.string.awc_close)) }

@@ -28,7 +28,16 @@ class AnalyticsRepositoryTest {
     }]}"""
     private var offline = false
     private var denied = false
+    private var csvText = "centre_id,month,name,coverage.count\r\na,2025-01,A,1\r\n"
+    private var csvMime = "text/csv"
+    private var csvCalls = 0
     private val api = object : AnalyticsApi {
+        override suspend fun csv(month: String, centre: String, session: SessionSnapshot): Response<ResponseBody> {
+            csvCalls++
+            if (denied) return Response.error(403, "{}".toResponseBody())
+            return Response.success(csvText.toResponseBody(csvMime.toMediaType()))
+        }
+
         override suspend fun page(month: String, centre: String?, page: Int, session: SessionSnapshot): Response<ResponseBody> {
             if (offline) throw IOException()
             if (denied) return Response.error(403, "{}".toResponseBody())
@@ -94,5 +103,41 @@ class AnalyticsRepositoryTest {
         assertEquals(context.packageName + ".reports", uri.authority)
         assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, intent.flags)
         assertArrayEquals(bytes, context.contentResolver.openInputStream(uri)?.use { it.readBytes() })
+    }
+
+    @Test fun csvIsScopedAndSharedReadOnly() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val bytes = repo.exportCsv(scope, "a", query.month)
+        assertArrayEquals(csvText.toByteArray(), bytes)
+        val intent = csvShare(context, bytes)
+        assertEquals("text/csv", intent.type)
+        assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, intent.flags)
+        val uri = requireNotNull(intent.clipData?.getItemAt(0)?.uri)
+        assertEquals(context.packageName + ".reports", uri.authority)
+        assertArrayEquals(bytes, context.contentResolver.openInputStream(uri)?.use { it.readBytes() })
+    }
+
+    @Test fun csvRejectsOtherRolesCentresAndUnexpectedRows() = runBlocking {
+        assertTrue(runCatching { repo.exportCsv(scope.copy(role = "aww"), "a", query.month) }.isFailure)
+        assertTrue(runCatching { repo.exportCsv(scope, "b", query.month) }.isFailure)
+        assertEquals(0, csvCalls)
+        assertTrue(runCatching { repo.exportCsv(scope, "a", "2025-02") }.isFailure)
+        csvText += "b,2025-01,B\r\n"
+        assertTrue(runCatching { repo.exportCsv(scope, "a", query.month) }.isFailure)
+        csvMime = "text/html"
+        assertTrue(runCatching { repo.exportCsv(scope, "a", query.month) }.isFailure)
+    }
+
+    @Test fun csvDenialEvictsCachedAnalytics() = runBlocking {
+        repo.load(scope, query)
+        denied = true
+        assertTrue(runCatching { repo.exportCsv(scope, "a", query.month) }.exceptionOrNull() is AnalyticsDenied)
+        offline = true
+        assertTrue(runCatching { repo.load(scope, query) }.isFailure)
+    }
+
+    @Test fun trendRequiresSameCentres() = runBlocking {
+        assertNull(repo.matchingHistory(scope, query, setOf("a", "b")))
+        assertEquals(1, repo.matchingHistory(scope, query, setOf("a"))?.rows?.size)
     }
 }

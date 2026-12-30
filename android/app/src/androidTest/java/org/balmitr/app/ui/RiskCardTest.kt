@@ -52,13 +52,34 @@ class RiskCardTest {
         compose.onNodeWithContentDescription("परीक्षण का जोखिम विवरण खोलें").performScrollTo().assertIsDisplayed()
     }
 
+    @Test fun referralOpensOnlyOnExplicitActionFromExplanation() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val row = RiskEntity("centre", "child", "Synthetic", "high", 1, null, "rules",
+            "fixture", "down", "[]", 0L)
+        var opened = 0
+        compose.setContent { BalMitrTheme {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                RiskCard(row, true, referral = { opened++ }) {}
+            }
+        } }
+        compose.onNodeWithText(context.getString(R.string.w8_factors)).performScrollTo().performClick()
+        compose.onNodeWithText(context.getString(R.string.studio_risk_disclaimer)).assertExists()
+        compose.runOnIdle { org.junit.Assert.assertEquals(0, opened) }
+        compose.onNodeWithText(context.getString(R.string.studio_open_referrals)).performScrollTo().performClick()
+        compose.runOnIdle { org.junit.Assert.assertEquals(1, opened) }
+    }
+
     @Test fun explanationIncludesAdditionalFactors() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val row = RiskEntity("centre", "child", "Synthetic", "watch", 1, null, "rules",
-            "fixture", "unknown", """[{"text":"One"},{"text":"Two"},{"text":"Three"}]""", 0L)
+            "fixture", "unknown", """[{"text":"One"},{"text":"Two"},{"text":"Three"},{"text":"Four"}]""", 0L)
         compose.setContent { BalMitrTheme { Column { RiskCard(row, true) {} } } }
         compose.onNodeWithText(context.getString(R.string.w8_method, "fixture")).assertExists()
-        compose.onNodeWithText(context.getString(R.string.w8_factors)).performClick()
         compose.onNodeWithText("Three").assertExists()
+        compose.onNodeWithText("Four").assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.w8_factors)).performClick()
+        compose.onNodeWithText(context.getString(R.string.w8_sheet)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.studio_open_referrals)).assertDoesNotExist()
+        compose.onNodeWithText("Four").performScrollTo().assertIsDisplayed()
     }
 }

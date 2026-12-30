@@ -1,0 +1,14 @@
+<resources>
+    <string name="prefs_english">English</string>
+    <string name="prefs_reminders">फ़ॉलो-अप रिमाइंडर</string>
+    <string name="prefs_worker_only">केवल आंगनवाड़ी कार्यकर्ताओं के लिए उपलब्ध।</string>
+    <string name="prefs_sync">ऑफ़लाइन और सिंक स्थिति</string>
+    <string name="prefs_lock">स्क्रीन लॉक</string>
+    <string name="prefs_about">बालमित्र के बारे में</string>
+    <string name="prefs_no_records">इस सूची में कोई रिकॉर्ड नहीं है</string>
+    <string name="prefs_reset">फ़िल्टर हटाएँ</string>
+    <string name="prefs_empty_hint">फ़िल्टर हटाएँ या नए बच्चे का पंजीकरण करें।</string>
+    <string name="prefs_unavailable">अभी रिकॉर्ड लोड नहीं हो सके</string>
+    <string name="prefs_retry_hint">केंद्र की सूची अपडेट नहीं हो सकी। सहेजे गए रिकॉर्ड इस डिवाइस पर हैं।</string>
+    <string name="prefs_school">कॉलेज में प्रदर्शन के लिए केवल काल्पनिक रिकॉर्ड इस्तेमाल करें।</string>
+</resources>
